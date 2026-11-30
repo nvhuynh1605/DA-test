@@ -1,0 +1,47 @@
+/**
+ * Lưu phiên đăng nhập phía client.
+ * - "Ghi nhớ đăng nhập" => localStorage (giữ sau khi đóng trình duyệt)
+ * - Không ghi nhớ       => sessionStorage (mất khi đóng tab)
+ *
+ * GỢI Ý BẢO MẬT cho backend: nên trả token qua cookie httpOnly + refresh token
+ * thay vì để JS đọc được token. Khi đó chỉ cần lưu `user` ở đây.
+ */
+import type { AuthResponse, User } from '../types';
+
+const TOKEN_KEY = 'dat.accessToken';
+const USER_KEY = 'dat.user';
+
+function read(storage: Storage): AuthResponse | null {
+  const token = storage.getItem(TOKEN_KEY);
+  const rawUser = storage.getItem(USER_KEY);
+  if (!token || !rawUser) return null;
+  try {
+    return { accessToken: token, user: JSON.parse(rawUser) as User };
+  } catch {
+    return null;
+  }
+}
+
+export const authStorage = {
+  load(): AuthResponse | null {
+    return read(localStorage) ?? read(sessionStorage);
+  },
+
+  save(session: AuthResponse, remember: boolean) {
+    this.clear();
+    const storage = remember ? localStorage : sessionStorage;
+    storage.setItem(TOKEN_KEY, session.accessToken);
+    storage.setItem(USER_KEY, JSON.stringify(session.user));
+  },
+
+  clear() {
+    for (const storage of [localStorage, sessionStorage]) {
+      storage.removeItem(TOKEN_KEY);
+      storage.removeItem(USER_KEY);
+    }
+  },
+
+  getToken(): string | null {
+    return localStorage.getItem(TOKEN_KEY) ?? sessionStorage.getItem(TOKEN_KEY);
+  },
+};

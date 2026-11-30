@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Env (giữ lại file mẫu)
+.env
+.env.*
+!.env.example

@@ -1,94 +1,85 @@
-# Landing Page Project Setup
+# DAT – Website bán hàng (Frontend)
 
 ## Stack
-- **Framework**: React 19 + TypeScript
-- **Build Tool**: Vite 8
-- **Styling**: Tailwind CSS + Ant Design (antd)
-- **Components**: Ant Design UI Library + Icons
 
-## Project Structure
+| Mục đích        | Thư viện                                      |
+| --------------- | --------------------------------------------- |
+| Framework       | React 19 + TypeScript + Vite 8                |
+| UI              | Ant Design 6 + Tailwind CSS v4                |
+| Routing         | React Router 7 (các trang phụ được lazy-load) |
+| Form & validate | react-hook-form + zod (`@hookform/resolvers`) |
+| Đa ngôn ngữ     | i18next + react-i18next (vi mặc định, en)     |
+| Animation       | motion (dùng `LazyMotion` + `m` cho nhẹ)      |
+| Carousel        | embla-carousel-react                          |
+| Gộp className   | clsx + tailwind-merge (hàm `cn()`)            |
+| Lint / format   | oxlint + prettier (tự sắp xếp class Tailwind) |
+
+## Chạy dự án
+
+```bash
+npm install
+npm run dev          # http://localhost:5173
+npm run build        # type-check + build production vào dist/
+npm run preview      # xem thử bản build
+npm run lint         # oxlint
+npm run format       # prettier --write
+npm run typecheck    # tsc
+```
+
+## Cấu trúc thư mục
 
 ```
 src/
-├── components/          # Reusable landing page sections
-│   ├── Header.tsx      # Navigation header
-│   ├── Hero.tsx        # Hero section with CTA
-│   ├── Features.tsx    # Features showcase grid
-│   ├── CTA.tsx         # Call-to-action section
-│   ├── Footer.tsx      # Footer with links
-│   └── index.ts        # Component exports
-├── App.tsx             # Main app component
-├── App.css             # Custom styles
-├── index.css           # Global styles + Tailwind directives
-└── main.tsx            # React entry point
+├── main.tsx              # Entry
+├── AppProviders.tsx      # antd theme/locale, LazyMotion, Auth, Cart
+├── router.tsx            # Khai báo route (lazy-load trang phụ)
+├── routes.ts             # Hằng ROUTES (/login...) và SECTIONS (#featured...)
+├── theme.ts              # Token antd (màu thương hiệu)
+├── index.css             # Tailwind, màu brand-*, thứ tự cascade layer
+├── layouts/              # MainLayout (header+footer), AuthLayout (2 cột)
+├── pages/                # HomePage, LoginPage, RegisterPage, ForgotPasswordPage, NotFoundPage
+├── components/
+│   ├── layout/           # Header, Footer, LanguageSwitcher
+│   ├── home/             # Các section trang chủ
+│   ├── auth/             # Thành phần dùng chung cho trang auth
+│   └── ui/               # Logo, Carousel, ProductCard, Reveal, FormField, SectionHeading
+├── contexts/             # AuthProvider, CartProvider + hook useAuth/useCart
+├── services/auth.ts      # Gọi API đăng nhập/đăng ký (mock khi chưa có backend)
+├── schemas/auth.ts       # Quy tắc validate form (zod)
+├── lib/                  # api client, lưu phiên, format giá, cn()
+├── i18n/locales/         # vi.ts (gốc), en.ts — toàn bộ nội dung chữ
+├── data/mock.ts          # Sản phẩm/danh mục giả (thay bằng API)
+└── types/                # Kiểu dữ liệu dùng chung (contract với backend)
 ```
 
-## Getting Started
+## Kết nối backend
 
-### 1. Install Dependencies
-```bash
-npm install --legacy-peer-deps
-```
+1. Copy `.env.example` thành `.env`, điền `VITE_API_URL=https://api.your-domain.com`.
+2. Kiểm tra endpoint trong `src/services/auth.ts` cho khớp backend:
 
-### 2. Run Development Server
-```bash
-npm run dev
-```
-Open your browser at `http://localhost:5173`
+| Method | Endpoint                | Body                                   | Response       |
+| ------ | ----------------------- | -------------------------------------- | -------------- |
+| POST   | `/auth/login`           | `{ email, password, remember }`        | `AuthResponse` |
+| POST   | `/auth/register`        | `{ fullName, email, phone, password }` | `AuthResponse` |
+| POST   | `/auth/forgot-password` | `{ email }`                            | 204            |
+| POST   | `/newsletter`           | `{ email }`                            | 204            |
 
-### 3. Build for Production
-```bash
-npm run build
-```
+- `AuthResponse = { user: { id, fullName, email, phone?, avatarUrl? }, accessToken }` (xem `src/types`).
+- Lỗi: trả status 4xx/5xx kèm `{ "message": "..." }` — frontend sẽ hiển thị message này.
+- Số điện thoại gửi lên đã được chuẩn hoá (bỏ dấu cách/chấm), vd `0912345678`.
+- Khi chưa có `VITE_API_URL`, mọi request dùng dữ liệu giả: đăng nhập với email/mật khẩu bất kỳ đều thành công.
 
-### 4. Preview Production Build
-```bash
-npm run preview
-```
+## Tuỳ chỉnh
 
-## Features Included
+- **Nội dung chữ**: `src/i18n/locales/vi.ts` và `en.ts` (TypeScript báo lỗi nếu en thiếu key).
+- **Màu thương hiệu**: `--color-brand-*` trong `src/index.css` và `BRAND_COLOR` trong `src/theme.ts`.
+- **Sản phẩm/danh mục**: `src/data/mock.ts` (tạm thời). Có ảnh thật thì điền `imageUrl`.
+- **SEO**: `<title>`, `description`, `og:*` trong `index.html`.
 
-✅ **Responsive Header** - Mobile-friendly navigation
-✅ **Hero Section** - Large headline with CTA buttons
-✅ **Features Grid** - 4-column feature showcase
-✅ **CTA Section** - Call-to-action with gradient background
-✅ **Footer** - Links + social media icons
-✅ **Tailwind CSS** - Utility-first CSS framework
-✅ **Ant Design** - Professional UI components
-✅ **Mobile Responsive** - Works on all screen sizes
+## Lưu ý khi viết CSS
 
-## Customization
+Antd được đưa vào `@layer antd`, đặt **trước** `utilities` của Tailwind, nên class Tailwind
+gắn lên component antd (vd. `<Button className="bg-white">`) sẽ ghi đè được style mặc định.
 
-### Update Brand Colors
-Edit `src/App.css` or use Tailwind classes in components:
-```tsx
-<Button type="primary">  {/* Uses blue-600 */}
-```
-
-### Update Content
-Edit each component in `src/components/` to customize:
-- Logo and brand name in Header
-- Headlines and descriptions
-- Feature list items
-- Footer links
-
-### Add More Sections
-Create new component files in `src/components/` and import in App.tsx
-
-## Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build production bundle
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint checks
-
-## Browser Support
-
-- Chrome (latest)
-- Firefox (latest)
-- Safari (latest)
-- Edge (latest)
-
-## License
-
-Free to use and modify
+**Không** viết CSS global ngoài `@layer` (vd. `* { margin: 0; padding: 0 }`): style không thuộc
+layer nào luôn thắng mọi layer và sẽ vô hiệu hoá các class `p-*`, `m-*`... của Tailwind.

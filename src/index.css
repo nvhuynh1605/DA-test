@@ -1,24 +1,53 @@
-@import "tailwindcss";
+/*
+ * Thứ tự cascade layer: antd nằm giữa base và utilities.
+ * => class Tailwind (utilities) luôn ghi đè được style mặc định của antd,
+ *    còn antd vẫn ghi đè được preflight (base) của Tailwind.
+ * Layer "antd" được bật bằng <StyleProvider layer> trong AppProviders.tsx.
+ */
+@layer theme, base, antd, components, utilities;
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@import 'tailwindcss';
+
+/*
+ * Màu nhận diện DAT: xanh dương nhạt (thang "sky").
+ * Dùng qua class: bg-brand-500, text-brand-600, from-brand-400...
+ * Nhớ đồng bộ với BRAND_COLOR trong src/theme.ts (dành cho antd).
+ */
+@theme {
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #f0f9ff;
+  --color-brand-100: #e0f2fe;
+  --color-brand-200: #bae6fd;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  --color-brand-500: #0ea5e9;
+  --color-brand-600: #0284c7;
+  --color-brand-700: #0369a1;
+  --color-brand-800: #075985;
+  --color-brand-900: #0c4a6e;
+  --color-brand-950: #082f49;
 }
 
-html {
-  scroll-behavior: smooth;
-}
+/*
+ * Lưu ý: KHÔNG viết CSS global ngoài @layer (vd: `* { margin: 0; padding: 0 }`).
+ * Style không thuộc layer nào luôn thắng mọi layer, sẽ vô hiệu hoá các class
+ * như p-4, mb-6, mx-auto... Preflight của Tailwind đã reset sẵn những thứ này.
+ */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* chừa chỗ cho header sticky khi nhảy tới #anchor */
+    scroll-padding-top: 5rem;
+  }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  body {
+    @apply bg-white font-sans text-slate-800 antialiased;
+  }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-    monospace;
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
 }
