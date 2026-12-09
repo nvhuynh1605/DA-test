@@ -1,12 +1,20 @@
 import { createContext, useContext } from 'react';
-import type { Product } from '../types';
-
-export type CartItem = { product: Product; quantity: number };
+import type { CartLine, Product } from '../types';
 
 export type CartContextValue = {
-  items: CartItem[];
+  items: CartLine[];
   totalQuantity: number;
-  addItem: (product: Product, quantity?: number) => void;
+  /** Tổng tiền các sản phẩm còn mua được */
+  subtotal: number;
+  /** true khi đang tải giỏ hàng từ server lần đầu */
+  isLoading: boolean;
+  /** Các hàm dưới đây có thể ném ApiError (vd: OUT_OF_STOCK) — nơi gọi tự hiển thị lỗi */
+  addItem: (product: Product, quantity?: number) => Promise<void>;
+  updateQuantity: (productId: string, quantity: number) => Promise<void>;
+  removeItem: (productId: string) => Promise<void>;
+  clear: () => Promise<void>;
+  /** Tải lại giỏ hàng từ server (vd: sau khi đặt hàng) */
+  refresh: () => Promise<void>;
 };
 
 export const CartContext = createContext<CartContextValue | null>(null);

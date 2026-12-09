@@ -4,7 +4,23 @@ export const ROUTES = {
   login: '/login',
   register: '/register',
   forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
+  products: '/products',
+  product: (slug: string) => `/products/${encodeURIComponent(slug)}`,
+  cart: '/cart',
+  checkout: '/checkout',
+  orders: '/orders',
+  order: (code: string) => `/orders/${encodeURIComponent(code)}`,
+  account: '/account',
+  admin: '/admin',
+  adminProducts: '/admin/products',
+  adminCategories: '/admin/categories',
+  adminOrders: '/admin/orders',
+  adminUsers: '/admin/users',
 } as const;
+
+/** /products?category=thoi-trang */
+export const productsByCategory = (slug: string) => `${ROUTES.products}?category=${encodeURIComponent(slug)}`;
 
 /** Id của các section trên trang chủ (dùng cho link dạng /#featured) */
 export const SECTIONS = {

@@ -4,6 +4,7 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../contexts/auth-context';
+import { ROUTES } from '../routes';
 
 /**
  * Layout cho trang đăng nhập / đăng ký / quên mật khẩu.
@@ -15,7 +16,8 @@ export function AuthLayout() {
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
-  if (isAuthenticated) return <Navigate to={from} replace />;
+  // Trang đặt lại mật khẩu (mở từ email) vẫn dùng được khi đang đăng nhập
+  if (isAuthenticated && location.pathname !== ROUTES.resetPassword) return <Navigate to={from} replace />;
 
   const perks = t('auth.aside.perks', { returnObjects: true }) as string[];
 

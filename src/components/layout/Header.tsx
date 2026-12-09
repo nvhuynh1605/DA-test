@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
-import { LogoutOutlined, MenuOutlined, ProfileOutlined, ShoppingCartOutlined, UserOutlined } from '@ant-design/icons';
-import { App, Avatar, Badge, Button, Drawer, Dropdown, type MenuProps } from 'antd';
+import {
+  DashboardOutlined,
+  LogoutOutlined,
+  MenuOutlined,
+  ProfileOutlined,
+  ShoppingCartOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
+import { Avatar, Badge, Button, Drawer, Dropdown, type MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../contexts/auth-context';
@@ -12,9 +19,8 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function Header() {
   const { t } = useTranslation();
-  const { message } = App.useApp();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
   const { totalQuantity } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -28,16 +34,19 @@ export function Header() {
 
   const navItems = [
     { label: t('common.nav.categories'), to: `/#${SECTIONS.categories}` },
-    { label: t('common.nav.products'), to: `/#${SECTIONS.featured}` },
+    { label: t('common.nav.products'), to: ROUTES.products },
     { label: t('common.nav.deals'), to: `/#${SECTIONS.deals}` },
     { label: t('common.nav.faq'), to: `/#${SECTIONS.faq}` },
   ];
 
-  const comingSoon = () => void message.info(t('common.comingSoon'));
+  const accountLinks = [
+    { key: 'account', icon: <UserOutlined />, label: t('common.actions.account'), to: ROUTES.account },
+    { key: 'orders', icon: <ProfileOutlined />, label: t('common.actions.orders'), to: ROUTES.orders },
+    ...(isAdmin ? [{ key: 'admin', icon: <DashboardOutlined />, label: t('common.nav.admin'), to: ROUTES.admin }] : []),
+  ];
 
   const userMenu: MenuProps['items'] = [
-    { key: 'account', icon: <UserOutlined />, label: t('common.actions.account'), onClick: comingSoon },
-    { key: 'orders', icon: <ProfileOutlined />, label: t('common.actions.orders'), onClick: comingSoon },
+    ...accountLinks.map(({ key, icon, label, to }) => ({ key, icon, label, onClick: () => navigate(to) })),
     { type: 'divider' },
     { key: 'logout', icon: <LogoutOutlined />, label: t('common.actions.logout'), danger: true, onClick: logout },
   ];
@@ -49,7 +58,7 @@ export function Header() {
         shape="circle"
         size="large"
         icon={<ShoppingCartOutlined className="text-xl" />}
-        onClick={comingSoon}
+        onClick={() => navigate(ROUTES.cart)}
         aria-label={`${t('common.cart')} (${totalQuantity})`}
       />
     </Badge>
@@ -128,6 +137,31 @@ export function Header() {
           <span className="text-slate-500">{t('common.language')}</span>
           <LanguageSwitcher />
         </div>
+
+        {user && (
+          <nav className="mt-6 flex flex-col" aria-label={t('common.actions.account')}>
+            {accountLinks.map((link) => (
+              <Link
+                key={link.key}
+                to={link.to}
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-3 border-b border-slate-100 py-3 text-base font-medium text-slate-700"
+              >
+                {link.icon} {link.label}
+              </Link>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                logout();
+              }}
+              className="flex items-center gap-3 py-3 text-left text-base font-medium text-red-500"
+            >
+              <LogoutOutlined /> {t('common.actions.logout')}
+            </button>
+          </nav>
+        )}
 
         {!user && (
           <div className="mt-6 flex flex-col gap-3">

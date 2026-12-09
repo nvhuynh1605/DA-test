@@ -1,0 +1,29 @@
+import { QueryClient } from '@tanstack/react-query';
+import { ApiError } from './api';
+
+/**
+ * Cấu hình TanStack Query (cache dữ liệu gọi từ API).
+ * Không thử lại với lỗi 4xx (sai dữ liệu, không có quyền...) — thử lại cũng vô ích.
+ */
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+      retry: (failureCount, error) =>
+        !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failureCount < 2,
+    },
+  },
+});
+
+/** Khoá cache tập trung một chỗ để invalidate cho đúng */
+export const queryKeys = {
+  categories: ['categories'] as const,
+  featured: ['products', 'featured'] as const,
+  products: (params: object) => ['products', 'list', params] as const,
+  product: (slug: string) => ['products', 'detail', slug] as const,
+  cart: (userId: string) => ['cart', userId] as const,
+  orders: (page: number) => ['orders', 'list', page] as const,
+  order: (code: string) => ['orders', 'detail', code] as const,
+  admin: ['admin'] as const,
+};

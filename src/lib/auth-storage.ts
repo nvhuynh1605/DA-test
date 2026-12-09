@@ -3,7 +3,7 @@
  * - "Ghi nhớ đăng nhập" => localStorage (giữ sau khi đóng trình duyệt)
  * - Không ghi nhớ       => sessionStorage (mất khi đóng tab)
  *
- * GỢI Ý BẢO MẬT cho backend: nên trả token qua cookie httpOnly + refresh token
+ * GỢI Ý BẢO MẬT: về lâu dài nên chuyển sang cookie httpOnly + refresh token
  * thay vì để JS đọc được token. Khi đó chỉ cần lưu `user` ở đây.
  */
 import type { AuthResponse, User } from '../types';
@@ -32,6 +32,12 @@ export const authStorage = {
     const storage = remember ? localStorage : sessionStorage;
     storage.setItem(TOKEN_KEY, session.accessToken);
     storage.setItem(USER_KEY, JSON.stringify(session.user));
+  },
+
+  /** Cập nhật thông tin người dùng, giữ nguyên nơi lưu (local/session) */
+  updateUser(user: User) {
+    const storage = localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage;
+    if (storage.getItem(TOKEN_KEY)) storage.setItem(USER_KEY, JSON.stringify(user));
   },
 
   clear() {

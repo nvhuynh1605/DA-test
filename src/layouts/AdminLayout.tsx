@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import {
+  AppstoreOutlined,
+  DashboardOutlined,
+  MenuOutlined,
+  ShopOutlined,
+  ShoppingOutlined,
+  TagsOutlined,
+  TeamOutlined,
+} from '@ant-design/icons';
+import { Avatar, Button, Drawer, Menu, type MenuProps } from 'antd';
+import { useTranslation } from 'react-i18next';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
+import { Logo } from '../components/ui/Logo';
+import { useAuth } from '../contexts/auth-context';
+import { ROUTES } from '../routes';
+
+/** Khung trang quản trị: menu trái (desktop) / ngăn kéo (mobile) + nội dung */
+export function AdminLayout() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const items: MenuProps['items'] = [
+    { key: ROUTES.admin, icon: <DashboardOutlined />, label: t('admin.menu.dashboard') },
+    { key: ROUTES.adminOrders, icon: <ShoppingOutlined />, label: t('admin.menu.orders') },
+    { key: ROUTES.adminProducts, icon: <AppstoreOutlined />, label: t('admin.menu.products') },
+    { key: ROUTES.adminCategories, icon: <TagsOutlined />, label: t('admin.menu.categories') },
+    { key: ROUTES.adminUsers, icon: <TeamOutlined />, label: t('admin.menu.users') },
+  ];
+  // Mục đang chọn: khớp dài nhất (vd: /admin/orders khớp "Đơn hàng", không phải "Tổng quan")
+  const selected =
+    [ROUTES.adminOrders, ROUTES.adminProducts, ROUTES.adminCategories, ROUTES.adminUsers].find((key) =>
+      pathname.startsWith(key),
+    ) ?? ROUTES.admin;
+
+  const menu = (
+    <Menu
+      mode="inline"
+      selectedKeys={[selected]}
+      items={items}
+      onClick={({ key }) => {
+        navigate(key);
+        setMenuOpen(false);
+      }}
+      className="border-none"
+    />
+  );
+
+  return (
+    <div className="flex min-h-screen bg-slate-50">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-100 bg-white lg:flex">
+        <Link to={ROUTES.admin} className="flex h-16 items-center gap-2 px-6">
+          <Logo />
+          <span className="rounded bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
+            {t('admin.title')}
+          </span>
+        </Link>
+        <div className="flex-1 overflow-y-auto px-2">{menu}</div>
+        <Link
+          to={ROUTES.home}
+          className="flex items-center gap-2 border-t border-slate-100 px-6 py-4 text-slate-600 hover:text-brand-600"
+        >
+          <ShopOutlined /> {t('admin.backToShop')}
+        </Link>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-slate-100 bg-white/90 px-4 backdrop-blur sm:px-6">
+          <div className="flex items-center gap-2 lg:hidden">
+            <Button
+              type="text"
+              icon={<MenuOutlined />}
+              onClick={() => setMenuOpen(true)}
+              aria-label={t('common.openMenu')}
+            />
+            <Logo />
+          </div>
+          <div className="hidden lg:block" />
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher />
+            <Avatar className="bg-brand-500">{user?.fullName.charAt(0).toUpperCase()}</Avatar>
+            <span className="hidden max-w-40 truncate font-medium sm:inline">{user?.fullName}</span>
+          </div>
+        </header>
+        <main className="min-w-0 flex-1 p-4 sm:p-6">
+          <Outlet />
+        </main>
+      </div>
+
+      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} placement="left" size={260} title={t('admin.title')}>
+        {menu}
+        <Link to={ROUTES.home} className="mt-4 flex items-center gap-2 px-6 text-slate-600">
+          <ShopOutlined /> {t('admin.backToShop')}
+        </Link>
+      </Drawer>
+    </div>
+  );
+}

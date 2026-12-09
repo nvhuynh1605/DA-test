@@ -29,7 +29,7 @@ export function Footer() {
       title: t('footer.shop'),
       links: [
         { label: t('common.nav.categories'), to: `/#${SECTIONS.categories}` },
-        { label: t('common.nav.products'), to: `/#${SECTIONS.featured}` },
+        { label: t('common.nav.products'), to: ROUTES.products },
         { label: t('common.nav.deals'), to: `/#${SECTIONS.deals}` },
       ],
     },
@@ -64,13 +64,13 @@ export function Footer() {
               <li>
                 <a
                   href={`tel:${CONTACT.phone.replace(/\s/g, '')}`}
-                  className="flex items-center gap-2 hover:text-white"
+                  className="flex items-center gap-2 text-inherit hover:text-white"
                 >
                   <PhoneOutlined /> {CONTACT.phone}
                 </a>
               </li>
               <li>
-                <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2 hover:text-white">
+                <a href={`mailto:${CONTACT.email}`} className="flex items-center gap-2 text-inherit hover:text-white">
                   <MailOutlined /> {CONTACT.email}
                 </a>
               </li>
@@ -83,7 +83,7 @@ export function Footer() {
               <ul className="space-y-2 text-sm">
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    <Link to={link.to} className="transition hover:text-brand-300">
+                    <Link to={link.to} className="text-inherit transition hover:text-brand-300">
                       {link.label}
                     </Link>
                   </li>

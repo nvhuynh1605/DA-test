@@ -1,18 +1,56 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, type RouteObject } from 'react-router';
 import { MainLayout } from './layouts/MainLayout';
 import { HomePage } from './pages/HomePage';
 import { ROUTES } from './routes';
 
 /**
  * Trang chủ được tải ngay (quan trọng nhất cho tốc độ).
- * Các trang khác tải lười (lazy) => bundle trang chủ không chứa antd Form, zod...
+ * Các trang khác tải lười (lazy) => bundle trang chủ không chứa antd Form/Table, zod...
  * Mỗi trang lazy trả về { Component } theo chuẩn của React Router.
  */
+const guards = () => import('./components/auth/guards');
+
+/** Cần backend + đăng nhập (đơn hàng, thanh toán, tài khoản) */
+const requireAccount = (children: RouteObject[]): RouteObject => ({
+  lazy: async () => ({ Component: (await guards()).RequireApi }),
+  children: [{ lazy: async () => ({ Component: (await guards()).RequireAuth }), children }],
+});
+
 export const router = createBrowserRouter([
   {
     element: <MainLayout />,
     children: [
       { index: true, element: <HomePage /> },
+      {
+        path: ROUTES.products,
+        lazy: async () => ({ Component: (await import('./pages/ProductsPage')).ProductsPage }),
+      },
+      {
+        path: `${ROUTES.products}/:slug`,
+        lazy: async () => ({ Component: (await import('./pages/ProductDetailPage')).ProductDetailPage }),
+      },
+      {
+        path: ROUTES.cart,
+        lazy: async () => ({ Component: (await import('./pages/CartPage')).CartPage }),
+      },
+      requireAccount([
+        {
+          path: ROUTES.checkout,
+          lazy: async () => ({ Component: (await import('./pages/CheckoutPage')).CheckoutPage }),
+        },
+        {
+          path: ROUTES.orders,
+          lazy: async () => ({ Component: (await import('./pages/OrdersPage')).OrdersPage }),
+        },
+        {
+          path: `${ROUTES.orders}/:code`,
+          lazy: async () => ({ Component: (await import('./pages/OrderDetailPage')).OrderDetailPage }),
+        },
+        {
+          path: ROUTES.account,
+          lazy: async () => ({ Component: (await import('./pages/AccountPage')).AccountPage }),
+        },
+      ]),
       {
         path: '*',
         lazy: async () => ({ Component: (await import('./pages/NotFoundPage')).NotFoundPage }),
@@ -34,6 +72,50 @@ export const router = createBrowserRouter([
         path: ROUTES.forgotPassword,
         lazy: async () => ({ Component: (await import('./pages/ForgotPasswordPage')).ForgotPasswordPage }),
       },
+      {
+        path: ROUTES.resetPassword,
+        lazy: async () => ({ Component: (await import('./pages/ResetPasswordPage')).ResetPasswordPage }),
+      },
     ],
+  },
+  // Trang quản trị: cần backend + đăng nhập + quyền ADMIN
+  {
+    path: ROUTES.admin,
+    ...requireAccount([
+      {
+        lazy: async () => ({ Component: (await guards()).RequireAdmin }),
+        children: [
+          {
+            lazy: async () => ({ Component: (await import('./layouts/AdminLayout')).AdminLayout }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('./pages/admin/AdminDashboardPage')).AdminDashboardPage,
+                }),
+              },
+              {
+                path: 'orders',
+                lazy: async () => ({ Component: (await import('./pages/admin/AdminOrdersPage')).AdminOrdersPage }),
+              },
+              {
+                path: 'products',
+                lazy: async () => ({ Component: (await import('./pages/admin/AdminProductsPage')).AdminProductsPage }),
+              },
+              {
+                path: 'categories',
+                lazy: async () => ({
+                  Component: (await import('./pages/admin/AdminCategoriesPage')).AdminCategoriesPage,
+                }),
+              },
+              {
+                path: 'users',
+                lazy: async () => ({ Component: (await import('./pages/admin/AdminUsersPage')).AdminUsersPage }),
+              },
+            ],
+          },
+        ],
+      },
+    ]),
   },
 ]);

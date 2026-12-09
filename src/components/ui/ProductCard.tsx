@@ -1,36 +1,35 @@
 import { ShoppingCartOutlined, StarFilled } from '@ant-design/icons';
-import { App, Button, Tag } from 'antd';
+import { Button, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { useCart } from '../../contexts/cart-context';
+import { Link } from 'react-router';
+import { useAddToCart } from '../../hooks/useAddToCart';
 import { discountPercent, formatPrice } from '../../lib/format';
+import { ROUTES } from '../../routes';
 import type { Product } from '../../types';
 
 export function ProductCard({ product }: { product: Product }) {
   const { t, i18n } = useTranslation();
-  const { message } = App.useApp();
-  const { addItem } = useCart();
+  const { add, pending } = useAddToCart();
   const discount = discountPercent(product.price, product.originalPrice);
-
-  const handleAdd = () => {
-    addItem(product);
-    void message.success(t('common.addedToCart', { name: product.name }));
-  };
+  const detailUrl = ROUTES.product(product.slug);
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white transition hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-100">
-      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-brand-50 to-brand-100">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white transition hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-100">
+      <Link
+        to={detailUrl}
+        tabIndex={-1}
+        aria-hidden
+        className="relative block aspect-square overflow-hidden bg-gradient-to-br from-brand-50 to-brand-100"
+      >
         {product.imageUrl ? (
           <img
             src={product.imageUrl}
-            alt={product.name}
+            alt=""
             loading="lazy"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           />
         ) : (
-          <span
-            aria-hidden
-            className="flex h-full w-full items-center justify-center text-7xl transition duration-500 group-hover:scale-110"
-          >
+          <span className="flex h-full w-full items-center justify-center text-7xl transition duration-500 group-hover:scale-110">
             {product.placeholder}
           </span>
         )}
@@ -47,10 +46,14 @@ export function ProductCard({ product }: { product: Product }) {
             </Tag>
           )}
         </div>
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col p-4">
-        <h3 className="mb-2 line-clamp-2 min-h-12 font-medium text-slate-800">{product.name}</h3>
+        <h3 className="mb-2 line-clamp-2 min-h-12 font-medium text-slate-800">
+          <Link to={detailUrl} className="text-inherit hover:text-brand-600">
+            {product.name}
+          </Link>
+        </h3>
 
         <div className="mb-3 flex items-center gap-2 text-sm text-slate-500">
           <span className="flex items-center gap-1 text-amber-500">
@@ -63,7 +66,7 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-auto flex items-end justify-between gap-2">
           <div>
             <p className="text-lg font-bold text-brand-600">{formatPrice(product.price)}</p>
-            {product.originalPrice && (
+            {product.originalPrice && discount > 0 && (
               <p className="text-sm text-slate-400 line-through">{formatPrice(product.originalPrice)}</p>
             )}
           </div>
@@ -72,7 +75,8 @@ export function ProductCard({ product }: { product: Product }) {
             shape="circle"
             size="large"
             icon={<ShoppingCartOutlined />}
-            onClick={handleAdd}
+            loading={pending}
+            onClick={() => void add(product)}
             aria-label={`${t('common.actions.addToCart')}: ${product.name}`}
           />
         </div>

@@ -1,0 +1,187 @@
+import { useState } from 'react';
+import { CheckCircleFilled, ShoppingCartOutlined, StarFilled } from '@ant-design/icons';
+import { useQuery } from '@tanstack/react-query';
+import { Breadcrumb, Button, InputNumber, Result, Skeleton, Tag } from 'antd';
+import { useTranslation } from 'react-i18next';
+import { Link, useNavigate, useParams } from 'react-router';
+import { LoadError } from '../components/ui/LoadError';
+import { PageContainer } from '../components/ui/PageContainer';
+import { ProductImage } from '../components/ui/ProductImage';
+import { useAddToCart } from '../hooks/useAddToCart';
+import { ApiError } from '../lib/api';
+import { discountPercent, formatPrice } from '../lib/format';
+import { queryKeys } from '../lib/query';
+import { productsByCategory, ROUTES } from '../routes';
+import { catalogService } from '../services/catalog';
+import type { Product, ProductDetail } from '../types';
+
+const toSummary = (p: ProductDetail): Product => ({ ...p, categoryId: p.category.id });
+
+export function ProductDetailPage() {
+  const { slug = '' } = useParams();
+  const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { add, pending } = useAddToCart();
+  const [quantity, setQuantity] = useState(1);
+
+  const {
+    data: product,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: queryKeys.product(slug),
+    queryFn: () => catalogService.product(slug),
+  });
+
+  if (isPending) {
+    return (
+      <PageContainer>
+        <div className="grid gap-10 md:grid-cols-2">
+          <Skeleton.Node active className="!aspect-square !h-auto !w-full" />
+          <Skeleton active paragraph={{ rows: 8 }} />
+        </div>
+      </PageContainer>
+    );
+  }
+
+  const notFound = product === null || (error instanceof ApiError && error.status === 404);
+  if (notFound) {
+    return (
+      <PageContainer>
+        <Result
+          status="404"
+          title={t('product.notFound')}
+          subTitle={t('product.notFoundDescription')}
+          extra={
+            <Link to={ROUTES.products}>
+              <Button type="primary">{t('common.actions.continueShopping')}</Button>
+            </Link>
+          }
+        />
+      </PageContainer>
+    );
+  }
+  if (isError || !product) return <LoadError error={error} onRetry={() => void refetch()} />;
+
+  const discount = discountPercent(product.price, product.originalPrice);
+  const outOfStock = product.stock <= 0;
+  const maxQuantity = Math.max(1, Math.min(product.stock, 99));
+
+  const handleAdd = async (goToCart: boolean) => {
+    const added = await add(toSummary(product), quantity);
+    if (added && goToCart) navigate(ROUTES.cart);
+  };
+
+  return (
+    <PageContainer>
+      <Breadcrumb
+        className="mb-6"
+        items={[
+          { title: <Link to={ROUTES.home}>{t('common.nav.home')}</Link> },
+          { title: <Link to={productsByCategory(product.category.slug)}>{product.category.name}</Link> },
+          { title: product.name },
+        ]}
+      />
+
+      <div className="grid gap-10 md:grid-cols-2">
+        <div className="relative">
+          <ProductImage
+            name={product.name}
+            imageUrl={product.imageUrl}
+            placeholder={product.placeholder}
+            className="aspect-square w-full rounded-3xl"
+            emojiClassName="text-[10rem]"
+          />
+          <div className="absolute top-4 left-4 flex flex-col gap-1">
+            {discount > 0 && (
+              <Tag color="red" className="m-0 text-base font-semibold">
+                -{discount}%
+              </Tag>
+            )}
+            {product.isNew && (
+              <Tag color="cyan" className="m-0 font-semibold">
+                NEW
+              </Tag>
+            )}
+          </div>
+        </div>
+
+        <div>
+          <h1 className="mb-3 text-2xl font-bold text-slate-900 sm:text-3xl">{product.name}</h1>
+          <div className="mb-6 flex items-center gap-3 text-slate-500">
+            <span className="flex items-center gap-1 text-amber-500">
+              <StarFilled /> {product.rating.toFixed(1)}
+            </span>
+            <span aria-hidden>·</span>
+            <span>{t('common.soldCount', { value: product.soldCount.toLocaleString(i18n.language) })}</span>
+          </div>
+
+          <div className="mb-6 rounded-2xl bg-brand-50 p-5">
+            <p className="text-3xl font-bold text-brand-600">{formatPrice(product.price)}</p>
+            {product.originalPrice && discount > 0 && (
+              <p className="mt-1 flex flex-wrap items-center gap-3 text-slate-500">
+                <span className="line-through">{formatPrice(product.originalPrice)}</span>
+                <span className="font-medium text-red-500">
+                  {t('product.youSave', { value: formatPrice(product.originalPrice - product.price) })}
+                </span>
+              </p>
+            )}
+          </div>
+
+          <div className="mb-6 flex flex-wrap items-center gap-4">
+            <span className="font-medium text-slate-700">{t('product.quantity')}</span>
+            <InputNumber
+              size="large"
+              min={1}
+              max={maxQuantity}
+              value={quantity}
+              onChange={(value) => setQuantity(value ?? 1)}
+              disabled={outOfStock}
+              aria-label={t('product.quantity')}
+            />
+            <span className={outOfStock ? 'font-medium text-red-500' : 'text-sm text-slate-500'}>
+              {outOfStock ? t('product.outOfStock') : t('product.inStock', { count: product.stock })}
+            </span>
+          </div>
+
+          <div className="mb-8 flex flex-col gap-3 sm:flex-row">
+            <Button
+              size="large"
+              icon={<ShoppingCartOutlined />}
+              disabled={outOfStock}
+              loading={pending}
+              onClick={() => void handleAdd(false)}
+              className="sm:flex-1"
+            >
+              {t('common.actions.addToCart')}
+            </Button>
+            <Button
+              type="primary"
+              size="large"
+              disabled={outOfStock}
+              onClick={() => void handleAdd(true)}
+              className="sm:flex-1"
+            >
+              {t('common.actions.buyNow')}
+            </Button>
+          </div>
+
+          <ul className="mb-8 space-y-2 text-slate-600">
+            {(t('product.perks', { returnObjects: true }) as string[]).map((perk) => (
+              <li key={perk} className="flex items-center gap-2">
+                <CheckCircleFilled className="text-brand-500" /> {perk}
+              </li>
+            ))}
+          </ul>
+
+          <section>
+            <h2 className="mb-2 text-lg font-semibold text-slate-900">{t('product.description')}</h2>
+            <p className="whitespace-pre-line text-slate-600">{product.description || t('product.noDescription')}</p>
+          </section>
+        </div>
+      </div>
+    </PageContainer>
+  );
+}

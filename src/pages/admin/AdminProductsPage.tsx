@@ -1,0 +1,392 @@
+import { useState } from 'react';
+import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { App, Button, Form, Input, InputNumber, Modal, Popconfirm, Select, Switch, Table, Tag } from 'antd';
+import { useTranslation } from 'react-i18next';
+import { ProductImage } from '../../components/ui/ProductImage';
+import { applyAntdFieldErrors } from '../../lib/antd-form';
+import { getErrorMessage } from '../../lib/errors';
+import { formatPrice } from '../../lib/format';
+import { adminService } from '../../services/admin';
+import type { AdminProduct, AdminProductPayload } from '../../types';
+
+const PAGE_SIZE = 20;
+const FORM_FIELDS = [
+  'name',
+  'slug',
+  'description',
+  'categoryId',
+  'price',
+  'originalPrice',
+  'stock',
+  'imageUrl',
+  'placeholder',
+];
+
+type Filters = { q?: string; categoryId?: string; active?: boolean; page: number };
+
+export function AdminProductsPage() {
+  const { t, i18n } = useTranslation();
+  const { message } = App.useApp();
+  const queryClient = useQueryClient();
+  const [filters, setFilters] = useState<Filters>({ page: 1 });
+  /** null: đóng form; 'new': thêm mới; object: đang sửa */
+  const [editing, setEditing] = useState<AdminProduct | 'new' | null>(null);
+
+  const params = { ...filters, size: PAGE_SIZE };
+  const productsQuery = useQuery({
+    queryKey: ['admin', 'products', params],
+    queryFn: () => adminService.products(params),
+    placeholderData: keepPreviousData,
+  });
+  const categoriesQuery = useQuery({ queryKey: ['admin', 'categories'], queryFn: adminService.categories });
+  const categoryOptions = (categoriesQuery.data ?? []).map((c) => ({
+    value: c.id,
+    label: `${c.icon ?? ''} ${c.name}`,
+  }));
+
+  /** Sau khi thêm/sửa/xoá: làm mới cả dữ liệu quản trị lẫn trang cửa hàng */
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ['admin'] });
+    void queryClient.invalidateQueries({ queryKey: ['products'] });
+    void queryClient.invalidateQueries({ queryKey: ['categories'] });
+  };
+
+  const remove = useMutation({
+    mutationFn: adminService.deleteProduct,
+    onSuccess: () => {
+      invalidate();
+      void message.success(t('admin.products.deleted'));
+    },
+    onError: (error) => void message.error(getErrorMessage(error, t)),
+  });
+
+  const data = productsQuery.data;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-slate-900">{t('admin.menu.products')}</h1>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
+          {t('admin.products.add')}
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <Input.Search
+          allowClear
+          placeholder={t('admin.products.searchPlaceholder')}
+          onSearch={(q) => setFilters((f) => ({ ...f, q: q.trim() || undefined, page: 1 }))}
+          className="max-w-xs"
+        />
+        <Select
+          allowClear
+          placeholder={t('admin.products.category')}
+          options={categoryOptions}
+          onChange={(categoryId?: string) => setFilters((f) => ({ ...f, categoryId, page: 1 }))}
+          className="min-w-44"
+        />
+        <Select
+          value={filters.active === undefined ? 'all' : String(filters.active)}
+          onChange={(v) => setFilters((f) => ({ ...f, active: v === 'all' ? undefined : v === 'true', page: 1 }))}
+          options={[
+            { value: 'all', label: t('admin.all') },
+            { value: 'true', label: t('admin.products.active') },
+            { value: 'false', label: t('admin.products.inactive') },
+          ]}
+          className="min-w-36"
+        />
+      </div>
+
+      <Table<AdminProduct>
+        rowKey="id"
+        loading={productsQuery.isFetching}
+        dataSource={data?.items}
+        scroll={{ x: 900 }}
+        pagination={{
+          current: filters.page,
+          pageSize: PAGE_SIZE,
+          total: data?.totalItems,
+          showSizeChanger: false,
+          onChange: (page) => setFilters((f) => ({ ...f, page })),
+        }}
+        columns={[
+          {
+            title: t('admin.products.name'),
+            key: 'name',
+            render: (_, p) => (
+              <div className="flex items-center gap-3">
+                <ProductImage
+                  name={p.name}
+                  imageUrl={p.imageUrl}
+                  placeholder={p.placeholder}
+                  className="h-12 w-12"
+                  emojiClassName="text-2xl"
+                />
+                <div className="min-w-0">
+                  <p className="line-clamp-2 font-medium">{p.name}</p>
+                  <p className="text-xs text-slate-400">{p.slug}</p>
+                </div>
+              </div>
+            ),
+          },
+          { title: t('admin.products.category'), dataIndex: 'categoryName', width: 140 },
+          {
+            title: t('admin.products.price'),
+            dataIndex: 'price',
+            align: 'right',
+            width: 130,
+            render: (price: number, p) => (
+              <>
+                <p className="font-medium">{formatPrice(price)}</p>
+                {p.originalPrice && (
+                  <p className="text-xs text-slate-400 line-through">{formatPrice(p.originalPrice)}</p>
+                )}
+              </>
+            ),
+          },
+          {
+            title: t('admin.products.stock'),
+            dataIndex: 'stock',
+            align: 'right',
+            width: 90,
+            render: (stock: number) => (
+              <span className={stock <= 10 ? 'font-semibold text-red-500' : undefined}>{stock}</span>
+            ),
+          },
+          {
+            title: t('admin.products.sold'),
+            dataIndex: 'soldCount',
+            align: 'right',
+            width: 90,
+            render: (v: number) => v.toLocaleString(i18n.language),
+          },
+          {
+            title: t('admin.products.status'),
+            key: 'status',
+            width: 150,
+            render: (_, p) => (
+              <div className="flex flex-wrap gap-1">
+                <Tag color={p.active ? 'green' : 'default'}>
+                  {p.active ? t('admin.products.active') : t('admin.products.inactive')}
+                </Tag>
+                {p.featured && <Tag color="blue">{t('admin.products.featured')}</Tag>}
+                {p.isNew && <Tag color="cyan">{t('admin.products.new')}</Tag>}
+              </div>
+            ),
+          },
+          {
+            title: t('admin.actions'),
+            key: 'actions',
+            width: 110,
+            fixed: 'right',
+            render: (_, p) => (
+              <div className="flex gap-1">
+                <Button
+                  type="text"
+                  icon={<EditOutlined />}
+                  onClick={() => setEditing(p)}
+                  aria-label={`${t('common.actions.edit')} ${p.name}`}
+                />
+                <Popconfirm
+                  title={t('admin.products.deleteConfirm')}
+                  onConfirm={() => remove.mutateAsync(p.id).catch(() => undefined)}
+                  okButtonProps={{ danger: true }}
+                  okText={t('common.actions.delete')}
+                  cancelText={t('common.actions.cancel')}
+                >
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    aria-label={`${t('common.actions.delete')} ${p.name}`}
+                  />
+                </Popconfirm>
+              </div>
+            ),
+          },
+        ]}
+      />
+
+      {editing && (
+        <ProductFormModal
+          product={editing === 'new' ? null : editing}
+          categoryOptions={categoryOptions}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            invalidate();
+            setEditing(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+type ProductFormModalProps = {
+  product: AdminProduct | null;
+  categoryOptions: { value: string; label: string }[];
+  onClose: () => void;
+  onSaved: () => void;
+};
+
+function ProductFormModal({ product, categoryOptions, onClose, onSaved }: ProductFormModalProps) {
+  const { t } = useTranslation();
+  const { message } = App.useApp();
+  const [form] = Form.useForm<AdminProductPayload>();
+
+  const save = useMutation({
+    mutationFn: (values: AdminProductPayload) =>
+      product ? adminService.updateProduct(product.id, values) : adminService.createProduct(values),
+  });
+
+  const onFinish = async (values: AdminProductPayload) => {
+    try {
+      // Ô để trống => không gửi (backend tự tạo slug, coi như không giảm giá...)
+      await save.mutateAsync({ ...values, originalPrice: values.originalPrice ?? null });
+      void message.success(t('admin.products.saved'));
+      onSaved();
+    } catch (error) {
+      if (!applyAntdFieldErrors(form, error, FORM_FIELDS)) void message.error(getErrorMessage(error, t));
+    }
+  };
+
+  const initialValues: Partial<AdminProductPayload> = product
+    ? {
+        name: product.name,
+        slug: product.slug,
+        description: product.description ?? undefined,
+        categoryId: product.categoryId,
+        price: product.price,
+        originalPrice: product.originalPrice ?? undefined,
+        stock: product.stock,
+        imageUrl: product.imageUrl ?? undefined,
+        placeholder: product.placeholder ?? undefined,
+        isNew: product.isNew,
+        featured: product.featured,
+        active: product.active,
+      }
+    : { stock: 0, isNew: true, featured: false, active: true };
+
+  const moneyInput = (
+    <InputNumber<number>
+      min={0}
+      step={1000}
+      className="w-full"
+      formatter={(v) => (v === undefined || v === null ? '' : `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'))}
+      parser={(v) => Number((v ?? '').replace(/\./g, ''))}
+      suffix="₫"
+    />
+  );
+
+  return (
+    <Modal
+      open
+      title={product ? t('admin.products.edit') : t('admin.products.add')}
+      onCancel={onClose}
+      onOk={() => form.submit()}
+      okText={t('common.actions.save')}
+      cancelText={t('common.actions.cancel')}
+      confirmLoading={save.isPending}
+      width={720}
+      destroyOnHidden
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        initialValues={initialValues}
+        onFinish={onFinish}
+        requiredMark="optional"
+        className="mt-4"
+      >
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <Form.Item
+            name="name"
+            label={t('admin.products.name')}
+            rules={[{ required: true, whitespace: true, max: 200 }]}
+            className="sm:col-span-2"
+          >
+            <Input />
+          </Form.Item>
+          <Form.Item
+            name="slug"
+            label={t('admin.products.slug')}
+            extra={t('admin.products.slugHint')}
+            rules={[{ pattern: /^[a-z0-9]+(-[a-z0-9]+)*$/, message: t('admin.products.slugHint') }]}
+          >
+            <Input />
+          </Form.Item>
+          <Form.Item name="categoryId" label={t('admin.products.category')} rules={[{ required: true }]}>
+            <Select options={categoryOptions} showSearch={{ optionFilterProp: 'label' }} />
+          </Form.Item>
+          <Form.Item name="price" label={t('admin.products.price')} rules={[{ required: true }]}>
+            {moneyInput}
+          </Form.Item>
+          <Form.Item
+            name="originalPrice"
+            label={t('admin.products.originalPrice')}
+            extra={t('admin.products.originalPriceHint')}
+          >
+            {moneyInput}
+          </Form.Item>
+          <Form.Item name="stock" label={t('admin.products.stock')} rules={[{ required: true }]}>
+            <InputNumber min={0} max={1_000_000} className="w-full" />
+          </Form.Item>
+          <Form.Item
+            name="placeholder"
+            label={t('admin.products.placeholder')}
+            extra={t('admin.products.placeholderHint')}
+            rules={[{ max: 20 }]}
+          >
+            <Input />
+          </Form.Item>
+          <Form.Item
+            name="imageUrl"
+            label={t('admin.products.imageUrl')}
+            rules={[{ type: 'url' }, { max: 255 }]}
+            className="sm:col-span-2"
+          >
+            <Input placeholder="https://..." />
+          </Form.Item>
+          <Form.Item
+            name="description"
+            label={t('admin.products.description')}
+            rules={[{ max: 5000 }]}
+            className="sm:col-span-2"
+          >
+            <Input.TextArea rows={4} showCount maxLength={5000} />
+          </Form.Item>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Form.Item name="active" valuePropName="checked" noStyle>
+            <SwitchRow label={t('admin.products.activeLabel')} />
+          </Form.Item>
+          <Form.Item name="featured" valuePropName="checked" noStyle>
+            <SwitchRow label={t('admin.products.featuredLabel')} />
+          </Form.Item>
+          <Form.Item name="isNew" valuePropName="checked" noStyle>
+            <SwitchRow label={t('admin.products.isNew')} />
+          </Form.Item>
+        </div>
+      </Form>
+    </Modal>
+  );
+}
+
+/** Công tắc kèm nhãn; nhận checked/onChange từ Form.Item */
+function SwitchRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked?: boolean;
+  onChange?: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3">
+      <Switch checked={checked} onChange={onChange} />
+      <span>{label}</span>
+    </label>
+  );
+}
