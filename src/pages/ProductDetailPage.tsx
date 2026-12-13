@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { CheckCircleFilled, ShoppingCartOutlined, StarFilled } from '@ant-design/icons';
+import { CheckCircleFilled, ShoppingCartOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Breadcrumb, Button, InputNumber, Result, Skeleton, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
+import { ProductReviews } from '../components/review/ProductReviews';
 import { ProductImage } from '../components/ui/ProductImage';
+import { RatingSummary } from '../components/ui/RatingSummary';
 import { useAddToCart } from '../hooks/useAddToCart';
-import { ApiError } from '../lib/api';
+import { API_URL, ApiError } from '../lib/api';
 import { discountPercent, formatPrice } from '../lib/format';
 import { queryKeys } from '../lib/query';
 import { productsByCategory, ROUTES } from '../routes';
@@ -111,9 +113,13 @@ export function ProductDetailPage() {
         <div>
           <h1 className="mb-3 text-2xl font-bold text-slate-900 sm:text-3xl">{product.name}</h1>
           <div className="mb-6 flex items-center gap-3 text-slate-500">
-            <span className="flex items-center gap-1 text-amber-500">
-              <StarFilled /> {product.rating.toFixed(1)}
-            </span>
+            {API_URL ? (
+              <a href="#reviews" className="text-inherit hover:underline">
+                <RatingSummary product={product} />
+              </a>
+            ) : (
+              <RatingSummary product={product} />
+            )}
             <span aria-hidden>·</span>
             <span>{t('common.soldCount', { value: product.soldCount.toLocaleString(i18n.language) })}</span>
           </div>
@@ -182,6 +188,9 @@ export function ProductDetailPage() {
           </section>
         </div>
       </div>
+
+      {/* Đánh giá cần backend (dữ liệu mock không có) */}
+      {API_URL && <ProductReviews slug={product.slug} />}
     </PageContainer>
   );
 }

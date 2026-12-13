@@ -1,32 +1,33 @@
 import type { ReactNode } from 'react';
-import { CopyOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Descriptions, Steps, type DescriptionsProps } from 'antd';
+import { CopyOutlined, StarOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Descriptions, QRCode, Steps, Timeline, type DescriptionsProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { ORDER_FLOW } from '../../lib/order-status';
 import { ROUTES } from '../../routes';
-import type { Order } from '../../types';
+import type { Order, OrderStatus } from '../../types';
 import { ProductImage } from '../ui/ProductImage';
 import { OrderStatusTag } from './OrderStatusTag';
 
 /**
  * Nội dung chi tiết 1 đơn hàng — dùng chung cho trang của khách và ngăn kéo (drawer) ở trang quản trị.
  * `actions`: các nút thao tác (huỷ đơn, đổi trạng thái...) do nơi dùng truyền vào.
+ * `adminView`: trang quản trị — hiện khách hàng và tên người thao tác trong lịch sử; ẩn nút đánh giá.
  */
 export function OrderDetailView({
   order,
   actions,
-  showCustomer,
+  adminView,
 }: {
   order: Order;
   actions?: ReactNode;
-  showCustomer?: boolean;
+  adminView?: boolean;
 }) {
   const { t, i18n } = useTranslation();
 
   const infoItems: DescriptionsProps['items'] = [
-    ...(showCustomer
+    ...(adminView
       ? [
           {
             key: 'customer',
@@ -50,6 +51,10 @@ export function OrderDetailView({
     ...(order.shipping.note ? [{ key: 'note', label: t('orders.note'), children: order.shipping.note }] : []),
     { key: 'payment', label: t('orders.paymentMethod'), children: t(`orders.payment.${order.paymentMethod}`) },
   ];
+
+  // Thời điểm đạt tới mỗi trạng thái (lấy mốc gần nhất nếu có nhiều)
+  const reachedAt = new Map(order.history.map((event) => [event.status, event.at]));
+  const canReview = !adminView && order.status === 'DELIVERED';
 
   return (
     <div className="space-y-6">
@@ -76,7 +81,13 @@ export function OrderDetailView({
         <Steps
           size="small"
           current={ORDER_FLOW.indexOf(order.status)}
-          items={ORDER_FLOW.map((status) => ({ title: t(`orders.status.${status}`) }))}
+          items={ORDER_FLOW.map((status) => {
+            const at = reachedAt.get(status);
+            return {
+              title: t(`orders.status.${status}`),
+              content: at ? formatDateTime(at, i18n.language) : undefined,
+            };
+          })}
         />
       )}
 
@@ -106,7 +117,16 @@ export function OrderDetailView({
                 {formatPrice(item.unitPrice)} × {item.quantity}
               </p>
             </div>
-            <p className="font-semibold text-slate-900">{formatPrice(item.lineTotal)}</p>
+            <div className="flex flex-col items-end gap-1">
+              <p className="font-semibold text-slate-900">{formatPrice(item.lineTotal)}</p>
+              {canReview && item.productId && (
+                <Link to={`${ROUTES.product(item.productSlug)}#reviews`}>
+                  <Button size="small" icon={<StarOutlined />}>
+                    {t('orders.rateProduct')}
+                  </Button>
+                </Link>
+              )}
+            </div>
           </li>
         ))}
       </ul>
@@ -122,6 +142,8 @@ export function OrderDetailView({
           couponCode={order.couponCode}
         />
       </div>
+
+      <OrderHistory history={order.history} adminView={adminView} />
 
       {actions && <div className="flex flex-wrap justify-end gap-3">{actions}</div>}
     </div>
@@ -190,28 +212,78 @@ function BankTransferBox({ info }: { info: NonNullable<Order['bankTransfer']> })
   ];
 
   return (
-    <div className="rounded-2xl border border-brand-100 bg-brand-50 p-4">
-      <p className="mb-3 font-semibold text-brand-800">{t('orders.bank.title')}</p>
-      <dl className="space-y-1 text-sm">
-        {rows.map((row) => (
-          <div key={row.label} className="flex items-center justify-between gap-3">
-            <dt className="text-slate-600">{row.label}</dt>
-            <dd className="flex items-center gap-1 font-medium text-slate-900">
-              {row.value}
-              {row.copyable && (
-                <Button
-                  type="text"
-                  size="small"
-                  icon={<CopyOutlined />}
-                  aria-label={`${t('common.actions.copy')} ${row.label}`}
-                  onClick={() => copy(row.raw ?? row.value)}
-                />
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-3 text-sm text-brand-700">{t('orders.bank.note')}</p>
+    <div className="flex flex-col gap-4 rounded-2xl border border-brand-100 bg-brand-50 p-4 sm:flex-row sm:items-start">
+      {info.qrPayload && (
+        <figure className="flex flex-col items-center gap-2 self-center sm:self-start">
+          <QRCode value={info.qrPayload} type="svg" errorLevel="M" size={168} bgColor="#ffffff" />
+          <figcaption className="max-w-44 text-center text-xs text-slate-600">{t('orders.bank.qrHint')}</figcaption>
+        </figure>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="mb-3 font-semibold text-brand-800">
+          {info.qrPayload ? t('orders.bank.qrTitle') : t('orders.bank.title')}
+        </p>
+        <dl className="space-y-1 text-sm">
+          {rows.map((row) => (
+            <div key={row.label} className="flex items-center justify-between gap-3">
+              <dt className="text-slate-600">{row.label}</dt>
+              <dd className="flex items-center gap-1 font-medium text-slate-900">
+                {row.value}
+                {row.copyable && (
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={<CopyOutlined />}
+                    aria-label={`${t('common.actions.copy')} ${row.label}`}
+                    onClick={() => copy(row.raw ?? row.value)}
+                  />
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-sm text-brand-700">{t('orders.bank.note')}</p>
+      </div>
     </div>
+  );
+}
+
+const TIMELINE_COLOR: Record<OrderStatus, string> = {
+  PENDING: 'gray',
+  CONFIRMED: 'blue',
+  SHIPPING: 'blue',
+  DELIVERED: 'green',
+  CANCELLED: 'red',
+};
+
+/** Lịch sử thay đổi trạng thái: ai đổi, lúc nào, ghi chú gì (mới nhất ở trên) */
+function OrderHistory({ history, adminView }: { history: Order['history']; adminView?: boolean }) {
+  const { t, i18n } = useTranslation();
+  if (history.length === 0) return null;
+
+  const items = [...history].reverse().map((event, index) => {
+    const actor = adminView
+      ? [t(`admin.orders.actor.${event.actorType}`), event.actorName].filter(Boolean).join(' · ')
+      : t(`orders.history.actor.${event.actorType}`);
+    return {
+      key: `${event.status}-${index}`,
+      color: TIMELINE_COLOR[event.status],
+      content: (
+        <div className="text-sm">
+          <p className="font-medium text-slate-900">{t(`orders.status.${event.status}`)}</p>
+          <p className="text-slate-500">
+            {formatDateTime(event.at, i18n.language)} · {actor}
+          </p>
+          {event.note && <p className="mt-1 text-slate-700">“{event.note}”</p>}
+        </div>
+      ),
+    };
+  });
+
+  return (
+    <section className="rounded-2xl border border-slate-100 bg-white p-4">
+      <h3 className="mb-4 font-semibold text-slate-900">{t('orders.history.title')}</h3>
+      <Timeline items={items} />
+    </section>
   );
 }

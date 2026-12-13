@@ -3,6 +3,8 @@ import { apiRequest, apiSend, toQueryString } from '../lib/api';
 import type {
   AdminCategory,
   AdminCategoryPayload,
+  AdminCoupon,
+  AdminCouponPayload,
   AdminProduct,
   AdminProductPayload,
   AdminProductSearchParams,
@@ -12,11 +14,15 @@ import type {
   OrderStatus,
   OrderSummary,
   Page,
+  RevenueGroupBy,
+  RevenueReport,
   Role,
 } from '../types';
 
 export const adminService = {
   stats: () => apiRequest<AdminStats>('/admin/stats'),
+  revenue: (params: { from?: string; to?: string; groupBy: RevenueGroupBy }) =>
+    apiRequest<RevenueReport>(`/admin/stats/revenue${toQueryString(params)}`),
 
   products: (params: AdminProductSearchParams) =>
     apiRequest<Page<AdminProduct>>(`/admin/products${toQueryString(params)}`),
@@ -40,4 +46,11 @@ export const adminService = {
   users: (params: { q?: string; role?: Role; page?: number; size?: number }) =>
     apiRequest<Page<AdminUser>>(`/admin/users${toQueryString(params)}`),
   changeRole: (id: string, role: Role) => apiSend<AdminUser>('PATCH', `/admin/users/${id}/role`, { role }),
+
+  coupons: (params: { q?: string; page?: number; size?: number }) =>
+    apiRequest<Page<AdminCoupon>>(`/admin/coupons${toQueryString(params)}`),
+  createCoupon: (payload: AdminCouponPayload) => apiSend<AdminCoupon>('POST', '/admin/coupons', payload),
+  updateCoupon: (id: string, payload: AdminCouponPayload) =>
+    apiSend<AdminCoupon>('PUT', `/admin/coupons/${id}`, payload),
+  deleteCoupon: (id: string) => apiSend<void>('DELETE', `/admin/coupons/${id}`),
 };

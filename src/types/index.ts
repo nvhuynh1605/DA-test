@@ -23,7 +23,10 @@ export type Product = {
   price: number;
   /** Giá gốc trước giảm (VND) */
   originalPrice?: number | null;
+  /** Điểm trung bình 1–5 từ đánh giá của người mua; 0 khi chưa có đánh giá */
   rating: number;
+  /** Số đánh giá (dữ liệu mock không có) */
+  reviewCount?: number;
   soldCount: number;
   /** URL ảnh sản phẩm. Khi chưa có sẽ hiển thị `placeholder` */
   imageUrl?: string | null;
@@ -129,6 +132,18 @@ export type OrderItem = {
 
 export type CustomerRef = { id: string; fullName: string; email: string };
 
+export type OrderActorType = 'CUSTOMER' | 'ADMIN' | 'SYSTEM';
+
+/** Một mốc trong lịch sử trạng thái đơn */
+export type OrderStatusEvent = {
+  status: OrderStatus;
+  note?: string | null;
+  actorType: OrderActorType;
+  /** Tên người thao tác — chỉ có ở trang quản trị */
+  actorName?: string | null;
+  at: string;
+};
+
 export type Order = {
   code: string;
   status: OrderStatus;
@@ -148,7 +163,10 @@ export type Order = {
     accountName: string;
     amount: number;
     transferContent: string;
+    /** Nội dung mã QR VietQR — chỉ có khi đơn đang chờ xác nhận */
+    qrPayload?: string | null;
   } | null;
+  history: OrderStatusEvent[];
   /** Khách tự huỷ được (chỉ khi đang chờ xác nhận) */
   cancellable: boolean;
   createdAt: string;
@@ -264,3 +282,91 @@ export type AdminStats = {
   lowStock: { id: string; name: string; placeholder?: string | null; stock: number }[];
   recentOrders: OrderSummary[];
 };
+
+export type RevenueGroupBy = 'DAY' | 'MONTH';
+
+export type RevenuePoint = {
+  /** Ngày đầu kỳ, yyyy-MM-dd (theo tháng => ngày 01) */
+  period: string;
+  /** Tổng tiền đơn đã giao */
+  revenue: number;
+  /** Số đơn đặt (không tính đơn huỷ) */
+  orders: number;
+};
+
+export type RevenueReport = {
+  groupBy: RevenueGroupBy;
+  from: string;
+  to: string;
+  totalRevenue: number;
+  totalOrders: number;
+  points: RevenuePoint[];
+};
+
+export type DiscountType = 'PERCENT' | 'FIXED';
+export type CouponStatus = 'ACTIVE' | 'SCHEDULED' | 'EXPIRED' | 'EXHAUSTED' | 'DISABLED';
+
+export type AdminCoupon = {
+  id: string;
+  code: string;
+  description?: string | null;
+  discountType: DiscountType;
+  /** PERCENT: 1–100; FIXED: số tiền (VND) */
+  discountValue: number;
+  maxDiscount?: number | null;
+  minOrderAmount: number;
+  firstOrderOnly: boolean;
+  oncePerUser: boolean;
+  usageLimit?: number | null;
+  usedCount: number;
+  startsAt?: string | null;
+  expiresAt?: string | null;
+  active: boolean;
+  status: CouponStatus;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminCouponPayload = {
+  code: string;
+  description?: string | null;
+  discountType: DiscountType;
+  discountValue: number;
+  maxDiscount?: number | null;
+  minOrderAmount?: number | null;
+  firstOrderOnly: boolean;
+  oncePerUser: boolean;
+  usageLimit?: number | null;
+  startsAt?: string | null;
+  expiresAt?: string | null;
+  active: boolean;
+};
+
+// ------------------------------------------------------------------ Đánh giá
+
+export type Review = {
+  id: string;
+  rating: number;
+  comment?: string | null;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ProductReviews = {
+  summary: {
+    average: number;
+    count: number;
+    /** Số đánh giá theo số sao: { "5": 12, ..., "1": 0 } */
+    distribution: Record<string, number>;
+  };
+  reviews: Page<Review>;
+};
+
+export type MyReview = {
+  /** Đã nhận hàng (đơn đã giao có sản phẩm này) hoặc đã từng đánh giá */
+  canReview: boolean;
+  review: Review | null;
+};
+
+export type ReviewPayload = { rating: number; comment?: string };

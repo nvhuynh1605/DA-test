@@ -1,4 +1,4 @@
-import { ShoppingCartOutlined, StarFilled } from '@ant-design/icons';
+import { ShoppingCartOutlined } from '@ant-design/icons';
 import { Button, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -6,6 +6,7 @@ import { useAddToCart } from '../../hooks/useAddToCart';
 import { discountPercent, formatPrice } from '../../lib/format';
 import { ROUTES } from '../../routes';
 import type { Product } from '../../types';
+import { RatingSummary } from './RatingSummary';
 
 export function ProductCard({ product }: { product: Product }) {
   const { t, i18n } = useTranslation();
@@ -56,9 +57,7 @@ export function ProductCard({ product }: { product: Product }) {
         </h3>
 
         <div className="mb-3 flex items-center gap-2 text-sm text-slate-500">
-          <span className="flex items-center gap-1 text-amber-500">
-            <StarFilled /> {product.rating.toFixed(1)}
-          </span>
+          <RatingSummary product={product} />
           <span aria-hidden>·</span>
           <span>{t('common.soldCount', { value: product.soldCount.toLocaleString(i18n.language) })}</span>
         </div>

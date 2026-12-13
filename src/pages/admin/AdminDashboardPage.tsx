@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, Empty, Skeleton, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { RevenueChart } from '../../components/admin/RevenueChart';
 import { OrderStatusTag } from '../../components/order/OrderStatusTag';
 import { LoadError } from '../../components/ui/LoadError';
 import { formatDateTime, formatPrice } from '../../lib/format';
@@ -60,6 +61,8 @@ export function AdminDashboardPage() {
           );
         })}
       </div>
+
+      <RevenueChart />
 
       <div className="grid gap-6 xl:grid-cols-3 [&>*]:min-w-0">
         <Card title={t('admin.dashboard.ordersByStatus')}>

@@ -22,6 +22,9 @@ export const queryKeys = {
   featured: ['products', 'featured'] as const,
   products: (params: object) => ['products', 'list', params] as const,
   product: (slug: string) => ['products', 'detail', slug] as const,
+  reviews: (slug: string, page: number) => ['products', 'reviews', slug, page] as const,
+  /** Gắn với người dùng: đăng xuất / đổi tài khoản không dùng nhầm cache */
+  myReview: (slug: string, userId: string) => ['products', 'my-review', slug, userId] as const,
   cart: (userId: string) => ['cart', userId] as const,
   orders: (page: number) => ['orders', 'list', page] as const,
   order: (code: string) => ['orders', 'detail', code] as const,

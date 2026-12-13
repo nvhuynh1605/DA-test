@@ -147,7 +147,8 @@ function AdminOrderDetail({ code }: { code: string }) {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const queryClient = useQueryClient();
-  const [reason, setReason] = useState('');
+  // Ghi chú khi đổi trạng thái (vd: mã vận đơn) — với thao tác huỷ thì là lý do huỷ
+  const [note, setNote] = useState('');
   const queryKey = ['admin', 'order', code];
   const {
     data: order,
@@ -158,8 +159,9 @@ function AdminOrderDetail({ code }: { code: string }) {
   } = useQuery({ queryKey, queryFn: () => adminService.order(code) });
 
   const updateStatus = useMutation({
-    mutationFn: (status: OrderStatus) => adminService.updateOrderStatus(code, status, reason.trim()),
+    mutationFn: (status: OrderStatus) => adminService.updateOrderStatus(code, status, note.trim()),
     onSuccess: (updated) => {
+      setNote('');
       queryClient.setQueryData(queryKey, updated);
       void queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
       void queryClient.invalidateQueries({ queryKey: ['admin', 'stats'] });
@@ -179,12 +181,23 @@ function AdminOrderDetail({ code }: { code: string }) {
   return (
     <OrderDetailView
       order={order}
-      showCustomer
+      adminView
       actions={
         nextStatuses.length === 0 ? (
           <Alert type="info" showIcon title={t('admin.orders.finalStatus')} className="w-full" />
         ) : (
           <>
+            {forward.length > 0 && (
+              <Input
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={500}
+                allowClear
+                placeholder={t('admin.orders.note')}
+                aria-label={t('admin.orders.note')}
+                className="min-w-56 flex-1"
+              />
+            )}
             {canCancel && (
               <Popconfirm
                 title={t('orders.cancelConfirm')}
@@ -192,8 +205,8 @@ function AdminOrderDetail({ code }: { code: string }) {
                   <Input.TextArea
                     rows={2}
                     maxLength={500}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
                     placeholder={t('admin.orders.cancelReason')}
                     className="mt-2 w-64"
                   />

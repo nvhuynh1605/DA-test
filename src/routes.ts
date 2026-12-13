@@ -17,6 +17,7 @@ export const ROUTES = {
   adminCategories: '/admin/categories',
   adminOrders: '/admin/orders',
   adminUsers: '/admin/users',
+  adminCoupons: '/admin/coupons',
 } as const;
 
 /** /products?category=thoi-trang */
