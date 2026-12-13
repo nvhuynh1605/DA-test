@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { App, Button, Form, Input } from 'antd';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { AddressBook } from '../components/account/AddressBook';
 import { FormField } from '../components/ui/FormField';
 import { PageContainer } from '../components/ui/PageContainer';
 import { useAuth } from '../contexts/auth-context';
@@ -25,6 +26,7 @@ export function AccountPage() {
       <div className="grid gap-6 md:grid-cols-2">
         <ProfileForm />
         <ChangePasswordForm />
+        <AddressBook />
       </div>
     </PageContainer>
   );

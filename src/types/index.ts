@@ -95,6 +95,17 @@ export type AuthResponse = {
 export type UpdateProfilePayload = { fullName: string; phone: string };
 export type ChangePasswordPayload = { currentPassword: string; newPassword: string };
 
+/** Một địa chỉ trong sổ địa chỉ giao hàng */
+export type Address = {
+  id: string;
+  recipientName: string;
+  phone: string;
+  address: string;
+  isDefault: boolean;
+};
+
+export type AddressPayload = Omit<Address, 'id' | 'isDefault'> & { isDefault?: boolean };
+
 // ------------------------------------------------------------------ Giỏ hàng
 
 export type CartLine = {
@@ -165,6 +176,8 @@ export type Order = {
     transferContent: string;
     /** Nội dung mã QR VietQR — chỉ có khi đơn đang chờ xác nhận */
     qrPayload?: string | null;
+    /** Cửa hàng tự xác nhận đơn khi nhận được tiền (không cần chờ quản trị viên kiểm tra) */
+    autoConfirm?: boolean;
   } | null;
   history: OrderStatusEvent[];
   /** Khách tự huỷ được (chỉ khi đang chờ xác nhận) */
@@ -202,6 +215,8 @@ export type PlaceOrderPayload = {
   note?: string;
   paymentMethod: PaymentMethod;
   couponCode?: string;
+  /** Lưu người nhận + địa chỉ vào sổ địa chỉ */
+  saveAddress?: boolean;
 };
 
 // ------------------------------------------------------------------ Quản trị
@@ -370,3 +385,25 @@ export type MyReview = {
 };
 
 export type ReviewPayload = { rating: number; comment?: string };
+
+// ------------------------------------------------------------------ Đối soát chuyển khoản
+
+/** Kết quả đối chiếu khoản tiền vào với đơn hàng */
+export type PaymentResult = 'CONFIRMED' | 'ORDER_NOT_FOUND' | 'UNDERPAID' | 'NOT_APPLICABLE';
+
+export type PaymentTransaction = {
+  id: string;
+  provider: string;
+  providerTxnId: string;
+  amount: number;
+  content?: string | null;
+  referenceCode?: string | null;
+  gateway?: string | null;
+  transferredAt?: string | null;
+  orderCode?: string | null;
+  result: PaymentResult;
+  note?: string | null;
+  receivedAt: string;
+};
+
+export type PaymentSettings = { autoConfirm: boolean; webhookPath: string };

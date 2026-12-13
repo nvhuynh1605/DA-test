@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Input, Popconfirm, Result, Skeleton } from 'antd';
@@ -33,7 +33,22 @@ export function OrderDetailPage() {
   } = useQuery({
     queryKey: queryKeys.order(code),
     queryFn: () => orderService.get(code),
+    // Đơn chuyển khoản đang chờ và cửa hàng tự xác nhận khi tiền về => hỏi lại mỗi 10 giây
+    refetchInterval: (query) => {
+      const current = query.state.data;
+      return current?.status === 'PENDING' && current.bankTransfer?.autoConfirm ? 10_000 : false;
+    },
   });
+
+  // Báo cho khách khi đơn vừa được tự xác nhận trong lúc đang mở trang
+  const previousStatus = useRef(order?.status);
+  useEffect(() => {
+    if (previousStatus.current === 'PENDING' && order?.status === 'CONFIRMED' && order.bankTransfer) {
+      void message.success(t('orders.bank.received'));
+      void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] });
+    }
+    previousStatus.current = order?.status;
+  }, [order, message, t, queryClient]);
 
   const cancel = useMutation({
     mutationFn: () => orderService.cancel(code, reason.trim()),

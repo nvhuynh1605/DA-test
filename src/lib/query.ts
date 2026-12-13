@@ -26,6 +26,8 @@ export const queryKeys = {
   /** Gắn với người dùng: đăng xuất / đổi tài khoản không dùng nhầm cache */
   myReview: (slug: string, userId: string) => ['products', 'my-review', slug, userId] as const,
   cart: (userId: string) => ['cart', userId] as const,
+  /** Sổ địa chỉ của người dùng đang đăng nhập */
+  addresses: (userId: string) => ['addresses', userId] as const,
   orders: (page: number) => ['orders', 'list', page] as const,
   order: (code: string) => ['orders', 'detail', code] as const,
   admin: ['admin'] as const,

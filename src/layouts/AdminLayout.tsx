@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AppstoreOutlined,
+  BankOutlined,
   DashboardOutlined,
   GiftOutlined,
   MenuOutlined,
@@ -31,13 +32,19 @@ export function AdminLayout() {
     { key: ROUTES.adminProducts, icon: <AppstoreOutlined />, label: t('admin.menu.products') },
     { key: ROUTES.adminCategories, icon: <TagsOutlined />, label: t('admin.menu.categories') },
     { key: ROUTES.adminCoupons, icon: <GiftOutlined />, label: t('admin.menu.coupons') },
+    { key: ROUTES.adminPayments, icon: <BankOutlined />, label: t('admin.menu.payments') },
     { key: ROUTES.adminUsers, icon: <TeamOutlined />, label: t('admin.menu.users') },
   ];
   // Mục đang chọn: khớp dài nhất (vd: /admin/orders khớp "Đơn hàng", không phải "Tổng quan")
   const selected =
-    [ROUTES.adminOrders, ROUTES.adminProducts, ROUTES.adminCategories, ROUTES.adminCoupons, ROUTES.adminUsers].find(
-      (key) => pathname.startsWith(key),
-    ) ?? ROUTES.admin;
+    [
+      ROUTES.adminOrders,
+      ROUTES.adminProducts,
+      ROUTES.adminCategories,
+      ROUTES.adminCoupons,
+      ROUTES.adminPayments,
+      ROUTES.adminUsers,
+    ].find((key) => pathname.startsWith(key)) ?? ROUTES.admin;
 
   const menu = (
     <Menu

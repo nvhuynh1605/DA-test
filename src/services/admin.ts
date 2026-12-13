@@ -14,6 +14,9 @@ import type {
   OrderStatus,
   OrderSummary,
   Page,
+  PaymentResult,
+  PaymentSettings,
+  PaymentTransaction,
   RevenueGroupBy,
   RevenueReport,
   Role,
@@ -53,4 +56,8 @@ export const adminService = {
   updateCoupon: (id: string, payload: AdminCouponPayload) =>
     apiSend<AdminCoupon>('PUT', `/admin/coupons/${id}`, payload),
   deleteCoupon: (id: string) => apiSend<void>('DELETE', `/admin/coupons/${id}`),
+
+  payments: (params: { result?: PaymentResult; page?: number; size?: number }) =>
+    apiRequest<Page<PaymentTransaction>>(`/admin/payments${toQueryString(params)}`),
+  paymentSettings: () => apiRequest<PaymentSettings>('/admin/payments/settings'),
 };

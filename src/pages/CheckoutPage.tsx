@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react';
-import { TagOutlined } from '@ant-design/icons';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { EnvironmentOutlined, TagOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Form, Input, Radio, Skeleton } from 'antd';
+import { Alert, App, Button, Checkbox, Form, Input, Radio, Skeleton } from 'antd';
 import type { TFunction } from 'i18next';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { z } from 'zod';
 import { OrderTotals } from '../components/order/OrderDetailView';
 import { FormField } from '../components/ui/FormField';
@@ -14,28 +14,20 @@ import { PageContainer } from '../components/ui/PageContainer';
 import { ProductImage } from '../components/ui/ProductImage';
 import { useAuth } from '../contexts/auth-context';
 import { useCart } from '../contexts/cart-context';
+import { useAddresses } from '../hooks/useAddresses';
 import { applyFieldErrors, getErrorMessage } from '../lib/errors';
 import { formatPrice } from '../lib/format';
 import { ROUTES } from '../routes';
-import { VN_PHONE_REGEX } from '../schemas/auth';
+import { createAddressFields, MAX_ADDRESSES, sameAddress } from '../schemas/address';
 import { orderService } from '../services/orders';
-import type { PaymentMethod } from '../types';
+import type { Address, PaymentMethod } from '../types';
 
 const createCheckoutSchema = (t: TFunction) =>
   z.object({
-    recipientName: z
-      .string()
-      .trim()
-      .min(1, t('checkout.validation.recipientName'))
-      .min(2, t('checkout.validation.recipientNameMin')),
-    phone: z
-      .string()
-      .trim()
-      .transform((v) => v.replace(/[\s.-]/g, ''))
-      .pipe(z.string().regex(VN_PHONE_REGEX, t('checkout.validation.phone'))),
-    address: z.string().trim().min(1, t('checkout.validation.address')).min(10, t('checkout.validation.addressMin')),
+    ...createAddressFields(t),
     note: z.string().trim().max(500, t('checkout.validation.noteMax')),
     paymentMethod: z.enum(['COD', 'BANK_TRANSFER']),
+    saveAddress: z.boolean(),
   });
 
 type CheckoutInput = z.input<ReturnType<typeof createCheckoutSchema>>;
@@ -80,6 +72,8 @@ export function CheckoutPage() {
     control,
     handleSubmit,
     setError,
+    setValue,
+    getValues,
     formState: { isSubmitting },
   } = useForm<CheckoutInput, unknown, CheckoutValues>({
     resolver: zodResolver(schema),
@@ -89,17 +83,46 @@ export function CheckoutPage() {
       address: '',
       note: '',
       paymentMethod: 'COD',
+      saveAddress: false,
     },
   });
 
+  // Sổ địa chỉ: chọn địa chỉ đã lưu để điền nhanh; lần đầu tự điền địa chỉ mặc định
+  const { data: addresses = [] } = useAddresses();
+  const [recipientName, phone, address] = useWatch({ control, name: ['recipientName', 'phone', 'address'] });
+  const selectedAddress = addresses.find((a) => sameAddress(a, { recipientName, phone, address }));
+  // Chỉ hỏi "lưu vào sổ địa chỉ" khi đang nhập địa chỉ mới và sổ còn chỗ
+  const canSaveAddress = !selectedAddress && addresses.length < MAX_ADDRESSES;
+
+  const fillAddress = (saved: Address) => {
+    const options = { shouldDirty: true, shouldValidate: true };
+    setValue('recipientName', saved.recipientName, options);
+    setValue('phone', saved.phone, options);
+    setValue('address', saved.address, options);
+  };
+
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (prefilled.current || addresses.length === 0) return;
+    prefilled.current = true;
+    // Không ghi đè khi khách đã tự gõ địa chỉ trước khi sổ địa chỉ tải xong
+    if (getValues('address').trim()) return;
+    const saved = addresses.find((a) => a.isDefault) ?? addresses[0];
+    setValue('recipientName', saved.recipientName);
+    setValue('phone', saved.phone);
+    setValue('address', saved.address);
+  }, [addresses, getValues, setValue]);
+
   const placeOrder = useMutation({ mutationFn: orderService.place });
 
-  const onSubmit = handleSubmit(async (values) => {
+  const onSubmit = handleSubmit(async ({ saveAddress, ...values }) => {
+    const save = canSaveAddress && saveAddress;
     try {
-      const order = await placeOrder.mutateAsync({ ...values, couponCode: coupon });
+      const order = await placeOrder.mutateAsync({ ...values, couponCode: coupon, saveAddress: save });
       await refresh(); // server đã làm trống giỏ hàng
       void queryClient.invalidateQueries({ queryKey: ['orders'] });
       void queryClient.invalidateQueries({ queryKey: ['products'] }); // tồn kho / đã bán thay đổi
+      if (save) void queryClient.invalidateQueries({ queryKey: ['addresses'] });
       navigate(ROUTES.order(order.code), { replace: true, state: { justPlaced: true } });
     } catch (error) {
       if (!applyFieldErrors(error, setError, ['recipientName', 'phone', 'address', 'note'])) {
@@ -126,7 +149,53 @@ export function CheckoutPage() {
       <form onSubmit={onSubmit} noValidate className="grid gap-8 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <section className="rounded-2xl border border-slate-100 bg-white p-5 sm:p-6">
-            <h2 className="mb-4 text-lg font-semibold text-slate-900">{t('checkout.shippingInfo')}</h2>
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-semibold text-slate-900">{t('checkout.shippingInfo')}</h2>
+              <Link to={ROUTES.account} className="text-sm font-medium text-brand-600 hover:text-brand-700">
+                {t('checkout.manageAddresses')}
+              </Link>
+            </div>
+
+            {addresses.length > 0 && (
+              <fieldset className="mb-5">
+                <legend className="mb-2 text-sm font-medium text-slate-700">{t('checkout.savedAddresses')}</legend>
+                <Radio.Group
+                  value={selectedAddress?.id ?? null}
+                  onChange={(e) => {
+                    const saved = addresses.find((a) => a.id === e.target.value);
+                    if (saved) fillAddress(saved);
+                  }}
+                  className="w-full"
+                >
+                  {/* Radio.Group của antd đặt font-size: 0 => cần đặt lại cỡ chữ */}
+                  <div className="grid gap-3 text-base sm:grid-cols-2">
+                    {addresses.map((saved) => (
+                      <label
+                        key={saved.id}
+                        className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 transition has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50"
+                      >
+                        <Radio value={saved.id} />
+                        <span className="min-w-0 text-sm">
+                          <span className="block font-medium text-slate-800">
+                            {saved.recipientName} · {saved.phone}
+                            {saved.isDefault && (
+                              <span className="ml-2 rounded bg-brand-100 px-1.5 py-0.5 text-xs font-normal text-brand-700">
+                                {t('account.addresses.default')}
+                              </span>
+                            )}
+                          </span>
+                          <span className="mt-0.5 flex gap-1.5 text-slate-500">
+                            <EnvironmentOutlined className="mt-1 text-slate-400" aria-hidden />
+                            <span className="line-clamp-2">{saved.address}</span>
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </Radio.Group>
+              </fieldset>
+            )}
+
             <Form component={false} layout="vertical" requiredMark={false}>
               <div className="grid gap-x-4 sm:grid-cols-2">
                 <FormField control={control} name="recipientName" label={t('checkout.recipientName')}>
@@ -166,6 +235,15 @@ export function CheckoutPage() {
                   <Input {...field} size="large" maxLength={500} placeholder={t('checkout.notePlaceholder')} />
                 )}
               </FormField>
+              {canSaveAddress && (
+                <FormField control={control} name="saveAddress" className="mb-0">
+                  {({ value, onChange, ...field }) => (
+                    <Checkbox {...field} checked={value} onChange={(e) => onChange(e.target.checked)}>
+                      {t('checkout.saveAddress')}
+                    </Checkbox>
+                  )}
+                </FormField>
+              )}
             </Form>
           </section>
 

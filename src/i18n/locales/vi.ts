@@ -133,6 +133,9 @@ export const vi = {
   checkout: {
     title: 'Thanh toán',
     shippingInfo: 'Thông tin nhận hàng',
+    savedAddresses: 'Chọn từ sổ địa chỉ',
+    manageAddresses: 'Quản lý sổ địa chỉ',
+    saveAddress: 'Lưu địa chỉ này vào sổ địa chỉ',
     recipientName: 'Họ tên người nhận',
     phone: 'Số điện thoại',
     address: 'Địa chỉ nhận hàng',
@@ -207,6 +210,9 @@ export const vi = {
       amount: 'Số tiền',
       content: 'Nội dung',
       note: 'Đơn hàng sẽ được xác nhận sau khi DAT nhận được tiền.',
+      autoNote:
+        'Đơn sẽ tự được xác nhận vài phút sau khi DAT nhận đủ tiền với đúng nội dung chuyển khoản. Trang này tự cập nhật.',
+      received: 'DAT đã nhận được tiền, đơn hàng của bạn đã được xác nhận.',
     },
     notFound: 'Không tìm thấy đơn hàng',
   },
@@ -221,6 +227,21 @@ export const vi = {
     newPassword: 'Mật khẩu mới',
     confirmNewPassword: 'Nhập lại mật khẩu mới',
     passwordChanged: 'Đổi mật khẩu thành công',
+    addresses: {
+      title: 'Sổ địa chỉ',
+      count: '{{count}}/{{max}} địa chỉ',
+      add: 'Thêm địa chỉ',
+      edit: 'Sửa địa chỉ',
+      empty: 'Chưa có địa chỉ nào. Lưu địa chỉ để điền nhanh khi thanh toán.',
+      default: 'Mặc định',
+      setDefault: 'Đặt làm mặc định',
+      makeDefault: 'Đặt làm địa chỉ mặc định',
+      deleteConfirm: 'Xoá địa chỉ này?',
+      saved: 'Đã lưu địa chỉ',
+      deleted: 'Đã xoá địa chỉ',
+      defaultChanged: 'Đã đổi địa chỉ mặc định',
+      limitReached: 'Sổ địa chỉ đã đủ {{max}} địa chỉ. Hãy xoá bớt địa chỉ không dùng.',
+    },
   },
 
   home: {
@@ -427,6 +448,7 @@ export const vi = {
       orders: 'Đơn hàng',
       users: 'Người dùng',
       coupons: 'Mã giảm giá',
+      payments: 'Giao dịch',
     },
     dashboard: {
       revenue: 'Doanh thu',
@@ -552,6 +574,25 @@ export const vi = {
       deleteConfirm: 'Xoá mã này? Mã đã có đơn sử dụng thì không xoá được, hãy tắt mã.',
       percentRange: 'Giảm theo % chỉ từ 1 đến 100',
       required: 'Vui lòng nhập thông tin này',
+    },
+    payments: {
+      title: 'Giao dịch chuyển khoản',
+      autoOn: 'Đang bật tự xác nhận: khi tiền về đủ và nội dung chứa mã đơn, đơn tự chuyển sang “Đã xác nhận”.',
+      autoOff:
+        'Chưa bật tự xác nhận. Đặt biến môi trường SEPAY_API_KEY cho backend và khai báo webhook trên SePay với đường dẫn {{path}}.',
+      receivedAt: 'Thời gian',
+      amount: 'Số tiền',
+      content: 'Nội dung',
+      reference: 'Mã giao dịch',
+      order: 'Đơn hàng',
+      resultLabel: 'Kết quả',
+      result: {
+        CONFIRMED: 'Đã xác nhận đơn',
+        ORDER_NOT_FOUND: 'Không khớp đơn',
+        UNDERPAID: 'Chuyển thiếu',
+        NOT_APPLICABLE: 'Đơn không chờ thanh toán',
+      },
+      empty: 'Chưa có giao dịch nào',
     },
     users: {
       searchPlaceholder: 'Tên, email, số điện thoại',

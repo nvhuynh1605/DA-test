@@ -131,6 +131,9 @@ export const en: Translation = {
   checkout: {
     title: 'Checkout',
     shippingInfo: 'Shipping information',
+    savedAddresses: 'Choose from your address book',
+    manageAddresses: 'Manage address book',
+    saveAddress: 'Save this address to my address book',
     recipientName: 'Recipient name',
     phone: 'Phone number',
     address: 'Shipping address',
@@ -205,6 +208,9 @@ export const en: Translation = {
       amount: 'Amount',
       content: 'Transfer note',
       note: 'Your order will be confirmed once DAT receives the payment.',
+      autoNote:
+        'Your order is confirmed automatically a few minutes after DAT receives the full amount with the exact transfer note. This page updates by itself.',
+      received: 'DAT has received your payment and your order is confirmed.',
     },
     notFound: 'Order not found',
   },
@@ -219,6 +225,21 @@ export const en: Translation = {
     newPassword: 'New password',
     confirmNewPassword: 'Confirm new password',
     passwordChanged: 'Password changed',
+    addresses: {
+      title: 'Address book',
+      count: '{{count}}/{{max}} addresses',
+      add: 'Add address',
+      edit: 'Edit address',
+      empty: 'No saved addresses yet. Save one to fill in checkout faster.',
+      default: 'Default',
+      setDefault: 'Set as default',
+      makeDefault: 'Make this my default address',
+      deleteConfirm: 'Delete this address?',
+      saved: 'Address saved',
+      deleted: 'Address deleted',
+      defaultChanged: 'Default address changed',
+      limitReached: 'Your address book is full ({{max}} addresses). Delete one you no longer use.',
+    },
   },
 
   home: {
@@ -425,6 +446,7 @@ export const en: Translation = {
       orders: 'Orders',
       users: 'Users',
       coupons: 'Coupons',
+      payments: 'Payments',
     },
     dashboard: {
       revenue: 'Revenue',
@@ -552,6 +574,25 @@ export const en: Translation = {
       deleteConfirm: 'Delete this coupon? Coupons already used by an order cannot be deleted; disable them instead.',
       percentRange: 'Percentage must be between 1 and 100',
       required: 'This field is required',
+    },
+    payments: {
+      title: 'Bank transfers',
+      autoOn:
+        'Auto-confirm is on: when the full amount arrives with an order code in the note, the order moves to “Confirmed”.',
+      autoOff: 'Auto-confirm is off. Set SEPAY_API_KEY on the backend and add a SePay webhook pointing to {{path}}.',
+      receivedAt: 'Time',
+      amount: 'Amount',
+      content: 'Transfer note',
+      reference: 'Reference',
+      order: 'Order',
+      resultLabel: 'Result',
+      result: {
+        CONFIRMED: 'Order confirmed',
+        ORDER_NOT_FOUND: 'No matching order',
+        UNDERPAID: 'Underpaid',
+        NOT_APPLICABLE: 'Order not awaiting payment',
+      },
+      empty: 'No transfers yet',
     },
     users: {
       searchPlaceholder: 'Name, email, phone',

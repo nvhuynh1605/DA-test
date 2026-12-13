@@ -242,7 +242,9 @@ function BankTransferBox({ info }: { info: NonNullable<Order['bankTransfer']> })
             </div>
           ))}
         </dl>
-        <p className="mt-3 text-sm text-brand-700">{t('orders.bank.note')}</p>
+        <p className="mt-3 text-sm text-brand-700">
+          {info.autoConfirm && info.qrPayload ? t('orders.bank.autoNote') : t('orders.bank.note')}
+        </p>
       </div>
     </div>
   );
