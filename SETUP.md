@@ -31,25 +31,31 @@ Chạy kèm backend (`../dat-backend`): tạo file `.env` (không commit) với 
 
 ```
 VITE_API_URL=http://localhost:8080/api
+# Tuỳ chọn — đăng nhập bằng Google (xem mục "Đăng nhập Google" bên dưới). Để trống => ẩn nút Google.
+VITE_GOOGLE_CLIENT_ID=
 ```
 
 rồi chạy lại `npm run dev`.
 
 ## Các trang
 
-| Đường dẫn                                                           | Trang                                                                 | Yêu cầu               |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------- |
-| `/`                                                                 | Trang chủ                                                             |                       |
-| `/products`                                                         | Danh sách, lọc danh mục, tìm kiếm, sắp xếp, phân trang (giữ trên URL) |                       |
-| `/products/:slug`                                                   | Chi tiết sản phẩm                                                     |                       |
-| `/cart`                                                             | Giỏ hàng                                                              |                       |
-| `/checkout`                                                         | Thanh toán (địa chỉ, COD/chuyển khoản, mã giảm giá)                   | Backend + đăng nhập   |
-| `/orders`, `/orders/:code`                                          | Đơn hàng của tôi, chi tiết, huỷ đơn                                   | Backend + đăng nhập   |
-| `/account`                                                          | Sửa hồ sơ, đổi mật khẩu                                               | Backend + đăng nhập   |
-| `/login`, `/register`, `/forgot-password`, `/reset-password?token=` | Xác thực                                                              |                       |
-| `/admin`                                                            | Tổng quan                                                             | Backend + quyền ADMIN |
-| `/admin/orders`                                                     | Quản lý đơn, đổi trạng thái                                           | Backend + quyền ADMIN |
-| `/admin/products`, `/admin/categories`, `/admin/users`              | Quản lý sản phẩm, danh mục, phân quyền                                | Backend + quyền ADMIN |
+| Đường dẫn                                                           | Trang                                                                     | Yêu cầu               |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------- |
+| `/`                                                                 | Trang chủ                                                                 |                       |
+| `/products`                                                         | Danh sách, lọc danh mục, tìm kiếm, sắp xếp, phân trang (giữ trên URL)     |                       |
+| `/products/:slug`                                                   | Chi tiết, yêu thích, sản phẩm liên quan, đã xem gần đây, đánh giá kèm ảnh |                       |
+| `/cart`                                                             | Giỏ hàng                                                                  |                       |
+| `/checkout`                                                         | Thanh toán (địa chỉ, COD/chuyển khoản, mã giảm giá, dùng điểm thưởng)     | Backend + đăng nhập   |
+| `/orders`, `/orders/:code`                                          | Đơn hàng của tôi, chi tiết, huỷ đơn                                       | Backend + đăng nhập   |
+| `/account`                                                          | Hồ sơ, mật khẩu, điểm thưởng, đăng xuất thiết bị khác, sổ địa chỉ, Google | Backend + đăng nhập   |
+| `/wishlist`                                                         | Sản phẩm yêu thích                                                        | Backend + đăng nhập   |
+| `/policies/shipping`, `/policies/returns`                           | Chính sách vận chuyển, đổi trả                                            |                       |
+| `/login`, `/register`, `/forgot-password`, `/reset-password?token=` | Xác thực                                                                  |                       |
+| `/admin`                                                            | Tổng quan                                                                 | Backend + quyền ADMIN |
+| `/admin/orders`                                                     | Quản lý đơn, đổi trạng thái, xuất Excel, in hoá đơn                       | Backend + quyền ADMIN |
+| `/admin/orders/:code/print`                                         | Hoá đơn để in (mở tab mới, tự bật hộp thoại in)                           | Backend + quyền ADMIN |
+| `/admin/products`, `/admin/categories`, `/admin/users`              | Quản lý sản phẩm (tải nhiều ảnh), danh mục, phân quyền                    | Backend + quyền ADMIN |
+| `/admin/coupons`, `/admin/payments`                                 | Mã giảm giá, giao dịch chuyển khoản nhận qua SePay                        | Backend + quyền ADMIN |
 
 Giỏ hàng có 2 chế độ:
 
@@ -69,16 +75,20 @@ src/
 ├── layouts/              # MainLayout (header+footer), AuthLayout (2 cột), AdminLayout (sidebar)
 ├── pages/                # Trang khách hàng + pages/admin/ (trang quản trị)
 ├── components/
-│   ├── layout/           # Header, Footer, LanguageSwitcher
+│   ├── layout/           # Header, Footer, LanguageSwitcher, SearchBox (gợi ý sản phẩm khi gõ)
 │   ├── home/             # Các section trang chủ
-│   ├── auth/             # Thành phần trang auth + guards.tsx (RequireAuth, RequireApi, RequireAdmin)
+│   ├── auth/             # Thành phần trang auth, nút Google + guards.tsx (RequireAuth, RequireApi, RequireAdmin)
+│   ├── account/          # Sổ địa chỉ
+│   ├── admin/            # Biểu đồ doanh thu, ô quản lý ảnh sản phẩm
+│   ├── product/          # Gallery ảnh, nút yêu thích, hàng sản phẩm (liên quan / đã xem)
+│   ├── review/           # Đánh giá sản phẩm, tải ảnh kèm đánh giá
 │   ├── order/            # OrderStatusTag, OrderDetailView (dùng chung khách/admin)
 │   └── ui/               # Logo, Carousel, ProductCard, ProductImage, FormField, LoadError...
 ├── contexts/             # AuthProvider, CartProvider + hook useAuth/useCart
-├── hooks/                # useAddToCart...
-├── services/             # Gọi API: auth, catalog, cart, orders, account, admin
+├── hooks/                # useAddToCart, useWishlist, useAddresses
+├── services/             # Gọi API: auth, catalog, cart, orders, account, admin, reviews, wishlist
 ├── schemas/auth.ts       # Quy tắc validate form (zod)
-├── lib/                  # api client, react-query, lưu phiên, format, lỗi form
+├── lib/                  # api client, react-query, lưu phiên, format, lỗi form, google.ts, recently-viewed.ts
 ├── i18n/locales/         # vi.ts (gốc), en.ts — toàn bộ nội dung chữ
 ├── data/mock.ts          # Sản phẩm/danh mục giả, dùng khi chưa có backend
 └── types/                # Kiểu dữ liệu dùng chung (contract với backend)
@@ -89,10 +99,28 @@ src/
 - Danh sách endpoint: xem `README.md` của `dat-backend` hoặc Swagger http://localhost:8080/swagger-ui.html.
 - Lỗi từ backend có dạng `{ code, message, errors? }`. `ApiError` (`src/lib/api.ts`) giữ lại `code` và `fieldErrors`;
   lỗi theo từng trường được gắn thẳng vào ô nhập (`applyFieldErrors` cho react-hook-form, `applyAntdFieldErrors` cho antd Form).
-- Token hết hạn (401) → tự đăng xuất và báo "Phiên đăng nhập đã hết hạn".
+- Token hết hạn hoặc bị thu hồi (401) → tự đăng xuất và báo "Phiên đăng nhập đã hết hạn".
+- Đổi mật khẩu / "Đăng xuất thiết bị khác" trả về token mới → `replaceSession()` (AuthProvider) thay token, thiết bị này vẫn đăng nhập.
 - Khi tải trang, thông tin người dùng (kể cả quyền ADMIN) được làm mới qua `GET /auth/me`.
 - **Khi chưa có `VITE_API_URL`**: trang chủ, danh sách/chi tiết sản phẩm và giỏ hàng dùng dữ liệu giả; đăng nhập với
   email/mật khẩu bất kỳ đều thành công. Thanh toán, đơn hàng, tài khoản và quản trị hiện thông báo cần kết nối backend.
+
+- **Ảnh tải lên** lưu trên backend với đường dẫn `/uploads/...`; `mediaUrl()` (`src/lib/api.ts`) ghép thành địa chỉ đầy đủ
+  dựa trên `VITE_API_URL`. Link ảnh ngoài (`https://...`, vd ảnh trên Cloudinary khi backend đặt `CLOUDINARY_URL`) giữ nguyên.
+- **Xuất Excel**: `apiDownload()` tải file kèm token rồi lưu với tên lấy từ header `Content-Disposition`.
+- **Đã xem gần đây** lưu slug trong `localStorage` (`dat.recentlyViewed`, tối đa 12) — không cần đăng nhập.
+
+## Đăng nhập Google
+
+1. Vào [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials), tạo **OAuth client ID**
+   loại **Web application**.
+2. Ở **Authorized JavaScript origins**, thêm địa chỉ frontend: `http://localhost:5173` (dev) và domain thật khi triển khai.
+   Không cần "redirect URI" (nút Google dùng cửa sổ popup).
+3. Đặt cùng một Client ID cho cả hai: `VITE_GOOGLE_CLIENT_ID` (file `.env` của frontend) và `GOOGLE_CLIENT_ID` (backend), rồi chạy lại cả hai.
+
+Nút Google do chính Google vẽ (`src/components/auth/GoogleSignInButton.tsx`) và trả về một ID token; backend kiểm tra token
+(`POST /auth/google`). Email đã có tài khoản DAT thì **không tự gộp**: người dùng đăng nhập bằng mật khẩu rồi bấm
+"Liên kết Google" ở trang Tài khoản (xem README backend để biết lý do).
 
 ## Tuỳ chỉnh
 

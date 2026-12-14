@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { DeleteOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { App, Button, Empty, Form, Input, Pagination, Popconfirm, Rate, Skeleton } from 'antd';
+import { App, Button, Empty, Form, Image, Input, Pagination, Popconfirm, Rate, Skeleton } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
 import { useAuth } from '../../contexts/auth-context';
+import { mediaUrl } from '../../lib/api';
 import { getErrorMessage } from '../../lib/errors';
 import { formatDate } from '../../lib/format';
 import { queryKeys } from '../../lib/query';
@@ -12,6 +13,7 @@ import { ROUTES } from '../../routes';
 import { reviewService } from '../../services/reviews';
 import type { ProductReviews as ProductReviewsData, Review, ReviewPayload } from '../../types';
 import { LoadError } from '../ui/LoadError';
+import { ReviewImagesField } from './ReviewImagesField';
 
 const PAGE_SIZE = 5;
 
@@ -151,6 +153,22 @@ function ReviewItem({ review }: { review: Review }) {
         </div>
       </div>
       {review.comment && <p className="mt-2 whitespace-pre-line text-slate-600">{review.comment}</p>}
+      {review.images && review.images.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Image.PreviewGroup>
+            {review.images.map((url, index) => (
+              <Image
+                key={url}
+                src={mediaUrl(url)}
+                alt={t('product.reviews.images.alt', { index: index + 1 })}
+                width={72}
+                height={72}
+                className="rounded-lg object-cover"
+              />
+            ))}
+          </Image.PreviewGroup>
+        </div>
+      )}
     </li>
   );
 }
@@ -216,8 +234,18 @@ function MyReviewForm({ slug, userId }: { slug: string; userId: string }) {
         form={form}
         layout="vertical"
         requiredMark={false}
-        initialValues={existing ? { rating: existing.rating, comment: existing.comment ?? '' } : undefined}
-        onFinish={(values) => save.mutate({ rating: values.rating, comment: values.comment?.trim() || undefined })}
+        initialValues={
+          existing
+            ? { rating: existing.rating, comment: existing.comment ?? '', images: existing.images ?? [] }
+            : { images: [] }
+        }
+        onFinish={(values) =>
+          save.mutate({
+            rating: values.rating,
+            comment: values.comment?.trim() || undefined,
+            images: values.images ?? [],
+          })
+        }
       >
         <Form.Item
           name="rating"
@@ -228,6 +256,9 @@ function MyReviewForm({ slug, userId }: { slug: string; userId: string }) {
         </Form.Item>
         <Form.Item name="comment" label={t('product.reviews.commentLabel')}>
           <Input.TextArea rows={3} maxLength={1000} showCount placeholder={t('product.reviews.commentPlaceholder')} />
+        </Form.Item>
+        <Form.Item name="images" label={t('product.reviews.images.label')}>
+          <ReviewImagesField />
         </Form.Item>
         <div className="flex gap-2">
           <Button type="primary" htmlType="submit" loading={save.isPending} className="flex-1">

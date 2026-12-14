@@ -132,7 +132,7 @@ export function RegisterPage() {
         </Form>
       </form>
 
-      <SocialLogin />
+      <SocialLogin mode="register" />
 
       <p className="mt-8 text-center text-slate-600">
         {t('auth.register.hasAccount')}{' '}

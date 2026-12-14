@@ -3,6 +3,7 @@ import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Form, Input, InputNumber, Modal, Popconfirm, Select, Switch, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { ProductImagesField } from '../../components/admin/ProductImagesField';
 import { ProductImage } from '../../components/ui/ProductImage';
 import { applyAntdFieldErrors } from '../../lib/antd-form';
 import { getErrorMessage } from '../../lib/errors';
@@ -19,7 +20,7 @@ const FORM_FIELDS = [
   'price',
   'originalPrice',
   'stock',
-  'imageUrl',
+  'images',
   'placeholder',
 ];
 
@@ -260,13 +261,13 @@ function ProductFormModal({ product, categoryOptions, onClose, onSaved }: Produc
         price: product.price,
         originalPrice: product.originalPrice ?? undefined,
         stock: product.stock,
-        imageUrl: product.imageUrl ?? undefined,
+        images: product.images ?? (product.imageUrl ? [product.imageUrl] : []),
         placeholder: product.placeholder ?? undefined,
         isNew: product.isNew,
         featured: product.featured,
         active: product.active,
       }
-    : { stock: 0, isNew: true, featured: false, active: true };
+    : { stock: 0, images: [], isNew: true, featured: false, active: true };
 
   const moneyInput = (
     <InputNumber<number>
@@ -340,13 +341,8 @@ function ProductFormModal({ product, categoryOptions, onClose, onSaved }: Produc
           >
             <Input />
           </Form.Item>
-          <Form.Item
-            name="imageUrl"
-            label={t('admin.products.imageUrl')}
-            rules={[{ type: 'url' }, { max: 255 }]}
-            className="sm:col-span-2"
-          >
-            <Input placeholder="https://..." />
+          <Form.Item name="images" label={t('admin.products.images.label')} className="sm:col-span-2">
+            <ProductImagesField />
           </Form.Item>
           <Form.Item
             name="description"

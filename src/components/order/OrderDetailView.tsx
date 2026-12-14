@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CopyOutlined, StarOutlined } from '@ant-design/icons';
+import { ClockCircleOutlined, CopyOutlined, GiftOutlined, StarOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Descriptions, QRCode, Steps, Timeline, type DescriptionsProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
@@ -140,6 +140,10 @@ export function OrderDetailView({
           discount={order.discount}
           total={order.total}
           couponCode={order.couponCode}
+          pointsUsed={order.pointsUsed}
+          pointsDiscount={order.pointsDiscount}
+          pointsEarned={order.pointsEarned}
+          pointsToEarn={order.pointsToEarn}
         />
       </div>
 
@@ -156,10 +160,26 @@ type OrderTotalsProps = {
   discount?: number;
   total: number;
   couponCode?: string | null;
+  /** Điểm thưởng đã dùng và số tiền giảm nhờ đó */
+  pointsUsed?: number;
+  pointsDiscount?: number;
+  /** Điểm đã được cộng (đơn đã giao) / sẽ được cộng khi giao thành công */
+  pointsEarned?: number;
+  pointsToEarn?: number;
 };
 
 /** Bảng tạm tính / phí ship / giảm giá / tổng cộng (dùng ở giỏ hàng, thanh toán, chi tiết đơn) */
-export function OrderTotals({ subtotal, shippingFee, discount = 0, total, couponCode }: OrderTotalsProps) {
+export function OrderTotals({
+  subtotal,
+  shippingFee,
+  discount = 0,
+  total,
+  couponCode,
+  pointsUsed = 0,
+  pointsDiscount = 0,
+  pointsEarned = 0,
+  pointsToEarn = 0,
+}: OrderTotalsProps) {
   const { t } = useTranslation();
   return (
     <dl className="space-y-2 rounded-2xl bg-slate-50 p-4 text-slate-600">
@@ -187,16 +207,30 @@ export function OrderTotals({ subtotal, shippingFee, discount = 0, total, coupon
           <dd>-{formatPrice(discount)}</dd>
         </div>
       )}
+      {pointsUsed > 0 && (
+        <div className="flex justify-between text-emerald-600">
+          <dt>{t('points.usedLine', { count: pointsUsed })}</dt>
+          <dd>-{formatPrice(pointsDiscount)}</dd>
+        </div>
+      )}
       <div className="flex items-baseline justify-between border-t border-slate-200 pt-3">
         <dt className="font-semibold text-slate-900">{t('checkout.total')}</dt>
         <dd className="text-xl font-bold text-brand-600">{formatPrice(total)}</dd>
       </div>
+      {(pointsEarned > 0 || pointsToEarn > 0) && (
+        <div className="flex items-center justify-end gap-1 text-sm text-amber-600">
+          <GiftOutlined aria-hidden />
+          {pointsEarned > 0
+            ? t('points.earnedLine', { count: pointsEarned })
+            : t('points.toEarnLine', { count: pointsToEarn })}
+        </div>
+      )}
     </dl>
   );
 }
 
 function BankTransferBox({ info }: { info: NonNullable<Order['bankTransfer']> }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { message } = App.useApp();
 
   const copy = (value: string) => {
@@ -245,6 +279,12 @@ function BankTransferBox({ info }: { info: NonNullable<Order['bankTransfer']> })
         <p className="mt-3 text-sm text-brand-700">
           {info.autoConfirm && info.qrPayload ? t('orders.bank.autoNote') : t('orders.bank.note')}
         </p>
+        {info.payBefore && (
+          <p className="mt-2 flex items-start gap-1.5 text-sm font-medium text-amber-700">
+            <ClockCircleOutlined className="mt-0.5" aria-hidden />
+            {t('orders.bank.payBefore', { time: formatDateTime(info.payBefore, i18n.language) })}
+          </p>
+        )}
       </div>
     </div>
   );

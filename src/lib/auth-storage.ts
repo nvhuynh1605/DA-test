@@ -34,6 +34,11 @@ export const authStorage = {
     storage.setItem(USER_KEY, JSON.stringify(session.user));
   },
 
+  /** Thay token mới (sau khi đổi mật khẩu...), giữ nguyên lựa chọn "ghi nhớ đăng nhập" */
+  replace(session: AuthResponse) {
+    this.save(session, localStorage.getItem(TOKEN_KEY) !== null);
+  },
+
   /** Cập nhật thông tin người dùng, giữ nguyên nơi lưu (local/session) */
   updateUser(user: User) {
     const storage = localStorage.getItem(TOKEN_KEY) ? localStorage : sessionStorage;

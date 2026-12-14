@@ -50,7 +50,15 @@ export const router = createBrowserRouter([
           path: ROUTES.account,
           lazy: async () => ({ Component: (await import('./pages/AccountPage')).AccountPage }),
         },
+        {
+          path: ROUTES.wishlist,
+          lazy: async () => ({ Component: (await import('./pages/WishlistPage')).WishlistPage }),
+        },
       ]),
+      {
+        path: '/policies/:topic',
+        lazy: async () => ({ Component: (await import('./pages/PolicyPage')).PolicyPage }),
+      },
       {
         path: '*',
         lazy: async () => ({ Component: (await import('./pages/NotFoundPage')).NotFoundPage }),
@@ -85,6 +93,13 @@ export const router = createBrowserRouter([
       {
         lazy: async () => ({ Component: (await guards()).RequireAdmin }),
         children: [
+          {
+            // Trang in: không có khung quản trị (menu, header)
+            path: 'orders/:code/print',
+            lazy: async () => ({
+              Component: (await import('./pages/admin/AdminOrderPrintPage')).AdminOrderPrintPage,
+            }),
+          },
           {
             lazy: async () => ({ Component: (await import('./layouts/AdminLayout')).AdminLayout }),
             children: [

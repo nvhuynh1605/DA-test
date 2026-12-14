@@ -1,3 +1,4 @@
+import { mediaUrl } from '../../lib/api';
 import { cn } from '../../lib/cn';
 
 type ProductImageProps = {
@@ -25,7 +26,7 @@ export function ProductImage({
       )}
     >
       {imageUrl ? (
-        <img src={imageUrl} alt={name} loading="lazy" className="h-full w-full object-cover" />
+        <img src={mediaUrl(imageUrl)} alt={name} loading="lazy" className="h-full w-full object-cover" />
       ) : (
         <span aria-hidden className={emojiClassName}>
           {placeholder ?? '📦'}

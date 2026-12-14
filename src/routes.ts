@@ -12,6 +12,9 @@ export const ROUTES = {
   orders: '/orders',
   order: (code: string) => `/orders/${encodeURIComponent(code)}`,
   account: '/account',
+  wishlist: '/wishlist',
+  shippingPolicy: '/policies/shipping',
+  returnPolicy: '/policies/returns',
   admin: '/admin',
   adminProducts: '/admin/products',
   adminCategories: '/admin/categories',
@@ -19,6 +22,7 @@ export const ROUTES = {
   adminUsers: '/admin/users',
   adminCoupons: '/admin/coupons',
   adminPayments: '/admin/payments',
+  adminOrderPrint: (code: string) => `/admin/orders/${encodeURIComponent(code)}/print`,
 } as const;
 
 /** /products?category=thoi-trang */

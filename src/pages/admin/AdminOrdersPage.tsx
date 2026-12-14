@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { FileExcelOutlined, PrinterOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Drawer, Input, Popconfirm, Segmented, Skeleton, Table } from 'antd';
+import { Alert, App, Button, DatePicker, Drawer, Input, Popconfirm, Segmented, Skeleton, Table } from 'antd';
+import type { Dayjs } from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { OrderDetailView } from '../../components/order/OrderDetailView';
@@ -9,6 +11,7 @@ import { LoadError } from '../../components/ui/LoadError';
 import { getErrorMessage } from '../../lib/errors';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { NEXT_STATUSES } from '../../lib/order-status';
+import { ROUTES } from '../../routes';
 import { adminService } from '../../services/admin';
 import type { OrderStatus, OrderSummary } from '../../types';
 
@@ -64,6 +67,7 @@ export function AdminOrdersPage() {
           onSearch={(value) => update({ q: value.trim() || null, page: null })}
           className="max-w-xs"
         />
+        <ExportOrders status={status} q={q} />
       </div>
 
       <Table<OrderSummary>
@@ -135,10 +139,57 @@ export function AdminOrdersPage() {
         onClose={() => update({ code: null })}
         size={720}
         title={openCode ? `${t('orders.detail')} #${openCode}` : undefined}
+        extra={
+          openCode && (
+            <Button icon={<PrinterOutlined />} href={ROUTES.adminOrderPrint(openCode)} target="_blank" rel="noopener">
+              {t('admin.orders.print')}
+            </Button>
+          )
+        }
         destroyOnHidden
       >
         {openCode && <AdminOrderDetail code={openCode} />}
       </Drawer>
+    </div>
+  );
+}
+
+/** Xuất Excel theo bộ lọc đang chọn + khoảng ngày đặt (tuỳ chọn) */
+function ExportOrders({ status, q }: { status?: OrderStatus; q?: string }) {
+  const { t } = useTranslation();
+  const { message } = App.useApp();
+  const [range, setRange] = useState<[Dayjs | null, Dayjs | null] | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const download = async () => {
+    setLoading(true);
+    try {
+      await adminService.exportOrders({
+        status,
+        q,
+        from: range?.[0]?.format('YYYY-MM-DD'),
+        to: range?.[1]?.format('YYYY-MM-DD'),
+      });
+    } catch (error) {
+      void message.error(getErrorMessage(error, t));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
+      <DatePicker.RangePicker
+        value={range}
+        onChange={(value) => setRange(value)}
+        format="DD/MM/YYYY"
+        allowEmpty={[true, true]}
+        placeholder={[t('admin.orders.export.from'), t('admin.orders.export.to')]}
+        aria-label={t('admin.orders.export.range')}
+      />
+      <Button icon={<FileExcelOutlined />} loading={loading} onClick={() => void download()}>
+        {t('admin.orders.export.button')}
+      </Button>
     </div>
   );
 }

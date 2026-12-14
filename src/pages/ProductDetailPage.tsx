@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircleFilled, ShoppingCartOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Breadcrumb, Button, InputNumber, Result, Skeleton, Tag } from 'antd';
@@ -7,12 +7,15 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
 import { ProductReviews } from '../components/review/ProductReviews';
-import { ProductImage } from '../components/ui/ProductImage';
+import { ProductGallery } from '../components/product/ProductGallery';
+import { ProductRail } from '../components/product/ProductRail';
+import { WishlistButton } from '../components/product/WishlistButton';
 import { RatingSummary } from '../components/ui/RatingSummary';
 import { useAddToCart } from '../hooks/useAddToCart';
 import { API_URL, ApiError } from '../lib/api';
 import { discountPercent, formatPrice } from '../lib/format';
 import { queryKeys } from '../lib/query';
+import { getRecentlyViewed, recordView } from '../lib/recently-viewed';
 import { productsByCategory, ROUTES } from '../routes';
 import { catalogService } from '../services/catalog';
 import type { Product, ProductDetail } from '../types';
@@ -36,6 +39,19 @@ export function ProductDetailPage() {
     queryKey: queryKeys.product(slug),
     queryFn: () => catalogService.product(slug),
   });
+
+  // Danh sách "đã xem" lấy TRƯỚC khi ghi sản phẩm này => không hiện chính nó
+  const [recentSlugs, setRecentSlugs] = useState<string[]>([]);
+  const loadedSlug = product?.slug;
+  useEffect(() => {
+    if (!loadedSlug) return;
+    setRecentSlugs(
+      getRecentlyViewed()
+        .filter((s) => s !== loadedSlug)
+        .slice(0, 4),
+    );
+    recordView(loadedSlug);
+  }, [loadedSlug]);
 
   if (isPending) {
     return (
@@ -88,27 +104,26 @@ export function ProductDetailPage() {
       />
 
       <div className="grid gap-10 md:grid-cols-2">
-        <div className="relative">
-          <ProductImage
-            name={product.name}
-            imageUrl={product.imageUrl}
-            placeholder={product.placeholder}
-            className="aspect-square w-full rounded-3xl"
-            emojiClassName="text-[10rem]"
-          />
-          <div className="absolute top-4 left-4 flex flex-col gap-1">
-            {discount > 0 && (
-              <Tag color="red" className="m-0 text-base font-semibold">
-                -{discount}%
-              </Tag>
-            )}
-            {product.isNew && (
-              <Tag color="cyan" className="m-0 font-semibold">
-                NEW
-              </Tag>
-            )}
-          </div>
-        </div>
+        <ProductGallery
+          key={product.slug}
+          name={product.name}
+          images={product.images?.length ? product.images : product.imageUrl ? [product.imageUrl] : []}
+          placeholder={product.placeholder}
+          badges={
+            <div className="absolute top-4 left-4 flex flex-col gap-1">
+              {discount > 0 && (
+                <Tag color="red" className="m-0 text-base font-semibold">
+                  -{discount}%
+                </Tag>
+              )}
+              {product.isNew && (
+                <Tag color="cyan" className="m-0 font-semibold">
+                  NEW
+                </Tag>
+              )}
+            </div>
+          }
+        />
 
         <div>
           <h1 className="mb-3 text-2xl font-bold text-slate-900 sm:text-3xl">{product.name}</h1>
@@ -172,6 +187,7 @@ export function ProductDetailPage() {
             >
               {t('common.actions.buyNow')}
             </Button>
+            <WishlistButton product={toSummary(product)} variant="detail" />
           </div>
 
           <ul className="mb-8 space-y-2 text-slate-600">
@@ -191,6 +207,28 @@ export function ProductDetailPage() {
 
       {/* Đánh giá cần backend (dữ liệu mock không có) */}
       {API_URL && <ProductReviews slug={product.slug} />}
+
+      <RelatedProducts slug={product.slug} />
+      <RecentlyViewed slugs={recentSlugs} />
     </PageContainer>
   );
+}
+
+function RelatedProducts({ slug }: { slug: string }) {
+  const { t } = useTranslation();
+  const { data, isPending } = useQuery({
+    queryKey: queryKeys.related(slug),
+    queryFn: () => catalogService.related(slug, 4),
+  });
+  return <ProductRail title={t('product.related')} products={data} loading={isPending} />;
+}
+
+function RecentlyViewed({ slugs }: { slugs: string[] }) {
+  const { t } = useTranslation();
+  const { data } = useQuery({
+    queryKey: queryKeys.productsBySlugs(slugs),
+    queryFn: () => catalogService.bySlugs(slugs),
+    enabled: slugs.length > 0,
+  });
+  return <ProductRail title={t('product.recentlyViewed')} products={slugs.length > 0 ? data : []} />;
 }

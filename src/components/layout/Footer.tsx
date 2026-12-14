@@ -37,8 +37,8 @@ export function Footer() {
       title: t('footer.support'),
       links: [
         { label: t('common.nav.faq'), to: `/#${SECTIONS.faq}` },
-        { label: t('footer.links.shippingPolicy'), to: '#' },
-        { label: t('footer.links.returnPolicy'), to: '#' },
+        { label: t('footer.links.shippingPolicy'), to: ROUTES.shippingPolicy },
+        { label: t('footer.links.returnPolicy'), to: ROUTES.returnPolicy },
       ],
     },
     {

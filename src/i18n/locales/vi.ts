@@ -57,6 +57,8 @@ export const vi = {
   },
 
   product: {
+    related: 'Sản phẩm liên quan',
+    recentlyViewed: 'Bạn đã xem gần đây',
     allProducts: 'Tất cả sản phẩm',
     searchPlaceholder: 'Tìm sản phẩm (có dấu hoặc không dấu)...',
     allCategories: 'Tất cả',
@@ -79,9 +81,19 @@ export const vi = {
     notFound: 'Không tìm thấy sản phẩm',
     notFoundDescription: 'Sản phẩm không tồn tại hoặc đã ngừng bán.',
     youSave: 'Tiết kiệm {{value}}',
+    gallery: 'Ảnh sản phẩm',
+    imageN: 'Ảnh {{n}}',
     noReviewsYet: 'Chưa có đánh giá',
     reviewCount: '{{count}} đánh giá',
     reviews: {
+      images: {
+        label: 'Ảnh thực tế (tối đa 4 ảnh)',
+        add: 'Thêm ảnh',
+        remove: 'Xoá ảnh {{index}}',
+        alt: 'Ảnh đánh giá {{index}}',
+        max: 'Chỉ được gửi tối đa {{count}} ảnh',
+        tooLarge: '"{{name}}" lớn hơn 5 MB',
+      },
       title: 'Đánh giá sản phẩm',
       outOf: 'trên 5',
       count: '{{count}} đánh giá',
@@ -213,11 +225,19 @@ export const vi = {
       autoNote:
         'Đơn sẽ tự được xác nhận vài phút sau khi DAT nhận đủ tiền với đúng nội dung chuyển khoản. Trang này tự cập nhật.',
       received: 'DAT đã nhận được tiền, đơn hàng của bạn đã được xác nhận.',
+      payBefore: 'Vui lòng thanh toán trước {{time}}, quá hạn đơn sẽ tự huỷ.',
     },
     notFound: 'Không tìm thấy đơn hàng',
   },
 
   account: {
+    sessions: {
+      title: 'Phiên đăng nhập',
+      hint: 'Quên đăng xuất ở máy lạ hoặc nghi tài khoản bị lộ? Đăng xuất khỏi mọi thiết bị khác — thiết bị này vẫn giữ đăng nhập. Đổi mật khẩu cũng tự động làm việc này.',
+      action: 'Đăng xuất thiết bị khác',
+      confirm: 'Đăng xuất tài khoản khỏi mọi thiết bị khác?',
+      done: 'Đã đăng xuất khỏi mọi thiết bị khác',
+    },
     title: 'Tài khoản của tôi',
     profile: 'Thông tin cá nhân',
     emailHint: 'Email dùng để đăng nhập, không thể thay đổi.',
@@ -226,7 +246,20 @@ export const vi = {
     currentPassword: 'Mật khẩu hiện tại',
     newPassword: 'Mật khẩu mới',
     confirmNewPassword: 'Nhập lại mật khẩu mới',
-    passwordChanged: 'Đổi mật khẩu thành công',
+    passwordChanged: 'Đổi mật khẩu thành công. Các thiết bị khác đã được đăng xuất.',
+    setPassword: 'Đặt mật khẩu',
+    setPasswordHint: 'Bạn đang đăng nhập bằng Google và chưa có mật khẩu. Đặt mật khẩu để đăng nhập được bằng email.',
+    passwordSet: 'Đã đặt mật khẩu',
+    google: {
+      title: 'Tài khoản Google',
+      linked: 'Đã liên kết — bạn có thể đăng nhập bằng nút "Đăng nhập bằng Google".',
+      notLinked: 'Liên kết để lần sau đăng nhập nhanh bằng Google, không cần nhập mật khẩu.',
+      linkedSuccess: 'Đã liên kết tài khoản Google',
+      unlink: 'Bỏ liên kết',
+      unlinkConfirm: 'Bỏ liên kết Google? Sau đó bạn đăng nhập bằng email và mật khẩu.',
+      unlinked: 'Đã bỏ liên kết Google',
+      needPassword: 'Hãy đặt mật khẩu trước khi bỏ liên kết, nếu không bạn sẽ không đăng nhập lại được.',
+    },
     addresses: {
       title: 'Sổ địa chỉ',
       count: '{{count}}/{{max}} địa chỉ',
@@ -432,6 +465,9 @@ export const vi = {
     },
     error: 'Có lỗi xảy ra, vui lòng thử lại.',
     sessionExpired: 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.',
+    google: {
+      loadFailed: 'Không tải được nút đăng nhập Google. Kiểm tra kết nối mạng rồi tải lại trang.',
+    },
   },
 
   admin: {
@@ -496,9 +532,24 @@ export const vi = {
       stock: 'Tồn kho',
       sold: 'Đã bán',
       status: 'Trạng thái',
-      imageUrl: 'URL ảnh',
       placeholder: 'Emoji thay ảnh',
       placeholderHint: 'Hiển thị khi chưa có ảnh, vd: 👕',
+      images: {
+        label: 'Ảnh sản phẩm',
+        main: 'Ảnh chính',
+        upload: 'Tải ảnh',
+        hint: '{{count}}/{{max}} ảnh · JPEG, PNG, WebP, tối đa 5 MB · ảnh đầu tiên là ảnh chính, ảnh lớn được tự thu nhỏ',
+        moveLeft: 'Chuyển sang trái',
+        moveRight: 'Chuyển sang phải',
+        makeMain: 'Đặt làm ảnh chính',
+        linkPlaceholder: 'Hoặc dán link ảnh https://...',
+        addLink: 'Thêm',
+        invalidLink: 'Link ảnh phải bắt đầu bằng http:// hoặc https://',
+        linkTooLong: 'Link ảnh tối đa 255 ký tự',
+        tooMany: 'Mỗi sản phẩm tối đa {{max}} ảnh, các ảnh dư đã bị bỏ qua',
+        wrongType: 'chỉ nhận ảnh JPEG, PNG hoặc WebP',
+        tooLarge: 'ảnh lớn hơn 5 MB',
+      },
       isNew: 'Đánh dấu hàng mới',
       featuredLabel: 'Hiện ở mục nổi bật trang chủ',
       activeLabel: 'Đang bán (tắt để ẩn khỏi cửa hàng)',
@@ -519,6 +570,27 @@ export const vi = {
       deleted: 'Đã xoá danh mục',
     },
     orders: {
+      print: 'In hoá đơn',
+      export: {
+        button: 'Xuất Excel',
+        from: 'Từ ngày',
+        to: 'Đến ngày',
+        range: 'Khoảng ngày đặt hàng',
+      },
+      invoice: {
+        title: 'Hoá đơn bán hàng',
+        close: 'Đóng',
+        shipTo: 'Giao tới',
+        payment: 'Thanh toán',
+        product: 'Sản phẩm',
+        unitPrice: 'Đơn giá',
+        quantity: 'SL',
+        amount: 'Thành tiền',
+        receiver: 'Người nhận hàng',
+        seller: 'Người bán hàng',
+        signHint: '(Ký, ghi rõ họ tên)',
+        thanks: 'Cảm ơn quý khách đã mua sắm tại DAT!',
+      },
       searchPlaceholder: 'Mã đơn, tên, SĐT, email',
       customer: 'Khách hàng',
       date: 'Ngày đặt',
@@ -604,6 +676,102 @@ export const vi = {
       roleConfirm: 'Quyền mới có hiệu lực ngay ở thao tác tiếp theo của người dùng. Tiếp tục?',
       roleChanged: 'Đã đổi quyền người dùng',
       you: 'Bạn',
+    },
+  },
+
+  points: {
+    title: 'Điểm thưởng',
+    unit: 'điểm',
+    balance: 'Bạn đang có {{count}} điểm',
+    useAtCheckout: 'Dùng {{count}} điểm (giảm {{amount}})',
+    usedLine: 'Dùng {{count}} điểm thưởng',
+    earnedLine: 'Đã được cộng {{count}} điểm thưởng',
+    toEarnLine: 'Nhận {{count}} điểm khi giao hàng thành công',
+    howItWorks:
+      'Mỗi {{earnPer}} tiền hàng được 1 điểm khi đơn giao thành công. Khi thanh toán, 1 điểm = {{value}}, giảm tối đa {{percent}}% giá trị đơn.',
+    empty: 'Chưa có lịch sử điểm. Hoàn tất đơn hàng đầu tiên để nhận điểm!',
+    type: {
+      EARN: 'Tích điểm đơn',
+      REDEEM: 'Dùng điểm cho đơn',
+      REFUND: 'Hoàn điểm đơn huỷ',
+    },
+  },
+
+  wishlist: {
+    title: 'Yêu thích',
+    add: 'Yêu thích',
+    remove: 'Bỏ yêu thích',
+    added: 'Đã thêm "{{name}}" vào yêu thích',
+    removed: 'Đã bỏ "{{name}}" khỏi yêu thích',
+    empty: 'Chưa có sản phẩm yêu thích. Bấm biểu tượng trái tim trên sản phẩm để lưu lại.',
+  },
+
+  search: {
+    searchFor: 'Tìm "{{q}}"',
+    placeholder: 'Tìm sản phẩm...',
+  },
+
+  policies: {
+    nav: 'Chính sách',
+    contact: 'Cần hỗ trợ thêm? Liên hệ hotline 1900 0000 hoặc email hotro@dat.vn.',
+    shipping: {
+      title: 'Chính sách vận chuyển',
+      intro:
+        'DAT giao hàng toàn quốc qua các đối tác vận chuyển uy tín. Bạn có thể theo dõi trạng thái đơn trong mục "Đơn hàng".',
+      sections: [
+        {
+          heading: 'Phí vận chuyển',
+          items: [
+            'Miễn phí vận chuyển cho đơn hàng từ 500.000đ (tính trên tiền hàng).',
+            'Đơn dưới 500.000đ: phí đồng giá 30.000đ trên toàn quốc.',
+            'Phí vận chuyển được hiển thị rõ ở bước thanh toán trước khi đặt hàng.',
+          ],
+        },
+        {
+          heading: 'Thời gian giao hàng',
+          items: [
+            'Nội thành TP. Hồ Chí Minh và Hà Nội: 1–2 ngày làm việc.',
+            'Các tỉnh thành khác: 2–5 ngày làm việc.',
+            'Đơn chuyển khoản được xử lý sau khi cửa hàng nhận được thanh toán.',
+          ],
+        },
+        {
+          heading: 'Kiểm tra khi nhận hàng',
+          items: [
+            'Bạn được kiểm tra ngoại quan sản phẩm trước khi thanh toán (đơn COD).',
+            'Nếu kiện hàng bị móp, rách hoặc sai sản phẩm, vui lòng từ chối nhận và báo cho cửa hàng.',
+          ],
+        },
+      ],
+    },
+    returns: {
+      title: 'Chính sách đổi trả',
+      intro: 'DAT hỗ trợ đổi trả miễn phí trong 30 ngày kể từ khi bạn nhận hàng.',
+      sections: [
+        {
+          heading: 'Điều kiện đổi trả',
+          items: [
+            'Trong vòng 30 ngày kể từ ngày nhận hàng.',
+            'Sản phẩm còn nguyên tem, nhãn, chưa qua sử dụng và còn đủ phụ kiện, quà tặng kèm.',
+            'Sản phẩm lỗi do nhà sản xuất được đổi mới hoặc hoàn tiền 100%.',
+          ],
+        },
+        {
+          heading: 'Cách thức',
+          items: [
+            'Liên hệ hotline hoặc email kèm mã đơn hàng và hình ảnh sản phẩm.',
+            'Cửa hàng gửi hướng dẫn và chịu phí vận chuyển đổi trả.',
+            'Hoàn tiền trong 3–5 ngày làm việc sau khi nhận lại sản phẩm (qua chuyển khoản).',
+          ],
+        },
+        {
+          heading: 'Không áp dụng',
+          items: [
+            'Sản phẩm đã qua sử dụng, hư hỏng do người dùng hoặc mất tem bảo hành.',
+            'Sản phẩm thuộc chương trình xả hàng có ghi chú "không đổi trả".',
+          ],
+        },
+      ],
     },
   },
 

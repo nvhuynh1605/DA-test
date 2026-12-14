@@ -30,5 +30,10 @@ export const queryKeys = {
   addresses: (userId: string) => ['addresses', userId] as const,
   orders: (page: number) => ['orders', 'list', page] as const,
   order: (code: string) => ['orders', 'detail', code] as const,
+  /** Sản phẩm yêu thích của người dùng đang đăng nhập */
+  wishlist: (userId: string) => ['wishlist', 'list', userId] as const,
+  wishlistIds: (userId: string) => ['wishlist', 'ids', userId] as const,
+  related: (slug: string) => ['products', 'related', slug] as const,
+  productsBySlugs: (slugs: string[]) => ['products', 'by-slugs', slugs] as const,
   admin: ['admin'] as const,
 };

@@ -69,10 +69,11 @@ export const createResetPasswordSchema = (t: TFunction) =>
     });
 
 /** Đổi mật khẩu khi đã đăng nhập */
-export const createChangePasswordSchema = (t: TFunction) =>
+/** @param requireCurrent false khi tài khoản (Google) chưa có mật khẩu => chỉ đặt mật khẩu mới */
+export const createChangePasswordSchema = (t: TFunction, requireCurrent = true) =>
   z
     .object({
-      currentPassword: z.string().min(1, required(t, 'password')),
+      currentPassword: requireCurrent ? z.string().min(1, required(t, 'password')) : z.string(),
       newPassword: passwordField(t),
       confirmPassword: z.string(),
     })

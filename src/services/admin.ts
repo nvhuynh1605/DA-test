@@ -1,5 +1,5 @@
 /** API quản trị — chỉ tài khoản ADMIN */
-import { apiRequest, apiSend, toQueryString } from '../lib/api';
+import { apiDownload, apiRequest, apiSend, apiUpload, toQueryString } from '../lib/api';
 import type {
   AdminCategory,
   AdminCategoryPayload,
@@ -29,6 +29,8 @@ export const adminService = {
 
   products: (params: AdminProductSearchParams) =>
     apiRequest<Page<AdminProduct>>(`/admin/products${toQueryString(params)}`),
+  /** Tải ảnh sản phẩm (JPEG/PNG/WebP ≤ 5 MB) => đường dẫn để gắn vào sản phẩm */
+  uploadImage: (file: File) => apiUpload<{ url: string }>('/admin/uploads/images', file),
   createProduct: (payload: AdminProductPayload) => apiSend<AdminProduct>('POST', '/admin/products', payload),
   updateProduct: (id: string, payload: AdminProductPayload) =>
     apiSend<AdminProduct>('PUT', `/admin/products/${id}`, payload),
@@ -43,6 +45,9 @@ export const adminService = {
   orders: (params: { status?: OrderStatus; q?: string; page?: number; size?: number }) =>
     apiRequest<Page<OrderSummary>>(`/admin/orders${toQueryString(params)}`),
   order: (code: string) => apiRequest<Order>(`/admin/orders/${encodeURIComponent(code)}`),
+  /** Tải file Excel đơn hàng (cùng bộ lọc với danh sách + khoảng ngày đặt yyyy-MM-dd) */
+  exportOrders: (params: { status?: OrderStatus; q?: string; from?: string; to?: string }) =>
+    apiDownload(`/admin/orders/export${toQueryString(params)}`, 'don-hang.xlsx'),
   updateOrderStatus: (code: string, status: OrderStatus, reason?: string) =>
     apiSend<Order>('PATCH', `/admin/orders/${encodeURIComponent(code)}/status`, { status, reason: reason || null }),
 

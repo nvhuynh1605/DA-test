@@ -4,6 +4,7 @@
  *
  *   POST /auth/login            body: LoginPayload     -> AuthResponse
  *   POST /auth/register         body: RegisterPayload  -> AuthResponse
+ *   POST /auth/google           body: { credential, remember } -> AuthResponse
  *   GET  /auth/me                                      -> User
  *   POST /auth/forgot-password  body: { email }        -> 204
  *   POST /auth/reset-password   body: { token, newPassword } -> 204
@@ -30,6 +31,11 @@ export const authService = {
     if (API_URL) return apiSend<AuthResponse>('POST', '/auth/register', payload);
     await delay(1000);
     return mockAuthResponse({ fullName: payload.fullName, email: payload.email, phone: payload.phone });
+  },
+
+  /** Đăng nhập bằng ID token Google (cần backend) */
+  loginWithGoogle(credential: string, remember: boolean): Promise<AuthResponse> {
+    return apiSend<AuthResponse>('POST', '/auth/google', { credential, remember });
   },
 
   /** Thông tin mới nhất của người dùng (tên, quyền...). Chỉ dùng khi có backend. */

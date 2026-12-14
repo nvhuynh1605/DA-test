@@ -55,6 +55,8 @@ export const en: Translation = {
   },
 
   product: {
+    related: 'Related products',
+    recentlyViewed: 'Recently viewed',
     allProducts: 'All products',
     searchPlaceholder: 'Search products...',
     allCategories: 'All',
@@ -77,9 +79,19 @@ export const en: Translation = {
     notFound: 'Product not found',
     notFoundDescription: "This product doesn't exist or is no longer sold.",
     youSave: 'You save {{value}}',
+    gallery: 'Product images',
+    imageN: 'Image {{n}}',
     noReviewsYet: 'No reviews yet',
     reviewCount: '{{count}} reviews',
     reviews: {
+      images: {
+        label: 'Photos (up to 4)',
+        add: 'Add photos',
+        remove: 'Remove photo {{index}}',
+        alt: 'Review photo {{index}}',
+        max: 'You can attach up to {{count}} photos',
+        tooLarge: '"{{name}}" is larger than 5 MB',
+      },
       title: 'Customer reviews',
       outOf: 'out of 5',
       count: '{{count}} reviews',
@@ -211,11 +223,19 @@ export const en: Translation = {
       autoNote:
         'Your order is confirmed automatically a few minutes after DAT receives the full amount with the exact transfer note. This page updates by itself.',
       received: 'DAT has received your payment and your order is confirmed.',
+      payBefore: 'Please pay before {{time}}, otherwise the order will be cancelled automatically.',
     },
     notFound: 'Order not found',
   },
 
   account: {
+    sessions: {
+      title: 'Sessions',
+      hint: 'Forgot to sign out on another computer or think your account is compromised? Sign out on every other device — this one stays signed in. Changing your password does this too.',
+      action: 'Sign out other devices',
+      confirm: 'Sign out of your account on all other devices?',
+      done: 'Signed out on all other devices',
+    },
     title: 'My account',
     profile: 'Personal information',
     emailHint: 'Your sign-in email cannot be changed.',
@@ -224,7 +244,20 @@ export const en: Translation = {
     currentPassword: 'Current password',
     newPassword: 'New password',
     confirmNewPassword: 'Confirm new password',
-    passwordChanged: 'Password changed',
+    passwordChanged: 'Password changed. You have been signed out on other devices.',
+    setPassword: 'Set password',
+    setPasswordHint: 'You signed in with Google and have no password yet. Set one to also sign in with your email.',
+    passwordSet: 'Password set',
+    google: {
+      title: 'Google account',
+      linked: 'Linked — you can sign in with the "Sign in with Google" button.',
+      notLinked: 'Link it to sign in quickly with Google next time, without a password.',
+      linkedSuccess: 'Google account linked',
+      unlink: 'Unlink',
+      unlinkConfirm: 'Unlink Google? You will sign in with your email and password afterwards.',
+      unlinked: 'Google account unlinked',
+      needPassword: 'Set a password before unlinking, otherwise you will not be able to sign in again.',
+    },
     addresses: {
       title: 'Address book',
       count: '{{count}}/{{max}} addresses',
@@ -430,6 +463,9 @@ export const en: Translation = {
     },
     error: 'Something went wrong, please try again.',
     sessionExpired: 'Your session has expired, please sign in again.',
+    google: {
+      loadFailed: 'Could not load the Google sign-in button. Check your connection and reload the page.',
+    },
   },
 
   admin: {
@@ -495,9 +531,24 @@ export const en: Translation = {
       stock: 'Stock',
       sold: 'Sold',
       status: 'Status',
-      imageUrl: 'Image URL',
       placeholder: 'Placeholder emoji',
       placeholderHint: 'Shown when there is no image, e.g. 👕',
+      images: {
+        label: 'Product images',
+        main: 'Main',
+        upload: 'Upload',
+        hint: '{{count}}/{{max}} images · JPEG, PNG, WebP up to 5 MB · the first image is the main one, large images are resized',
+        moveLeft: 'Move left',
+        moveRight: 'Move right',
+        makeMain: 'Make main image',
+        linkPlaceholder: 'Or paste an image link https://...',
+        addLink: 'Add',
+        invalidLink: 'Image links must start with http:// or https://',
+        linkTooLong: 'Image links can be at most 255 characters',
+        tooMany: 'A product can have at most {{max}} images, extra files were skipped',
+        wrongType: 'only JPEG, PNG or WebP images are accepted',
+        tooLarge: 'image is larger than 5 MB',
+      },
       isNew: 'Mark as new',
       featuredLabel: 'Show in featured section on the home page',
       activeLabel: 'Active (turn off to hide from the shop)',
@@ -519,6 +570,27 @@ export const en: Translation = {
       deleted: 'Category deleted',
     },
     orders: {
+      print: 'Print invoice',
+      export: {
+        button: 'Export Excel',
+        from: 'From',
+        to: 'To',
+        range: 'Order date range',
+      },
+      invoice: {
+        title: 'Sales invoice',
+        close: 'Close',
+        shipTo: 'Ship to',
+        payment: 'Payment',
+        product: 'Product',
+        unitPrice: 'Unit price',
+        quantity: 'Qty',
+        amount: 'Amount',
+        receiver: 'Received by',
+        seller: 'Seller',
+        signHint: '(Signature & full name)',
+        thanks: 'Thank you for shopping at DAT!',
+      },
       searchPlaceholder: 'Order code, name, phone, email',
       customer: 'Customer',
       date: 'Date',
@@ -604,6 +676,101 @@ export const en: Translation = {
       roleConfirm: "The new role takes effect on the user's next action. Continue?",
       roleChanged: 'User role updated',
       you: 'You',
+    },
+  },
+
+  points: {
+    title: 'Reward points',
+    unit: 'points',
+    balance: 'You have {{count}} points',
+    useAtCheckout: 'Use {{count}} points (save {{amount}})',
+    usedLine: 'Used {{count}} reward points',
+    earnedLine: 'Earned {{count}} reward points',
+    toEarnLine: 'Earn {{count}} points when delivered',
+    howItWorks:
+      'Earn 1 point for every {{earnPer}} spent on delivered orders. At checkout, 1 point = {{value}}, covering up to {{percent}}% of the order.',
+    empty: 'No point history yet. Complete your first order to start earning!',
+    type: {
+      EARN: 'Earned on order',
+      REDEEM: 'Redeemed on order',
+      REFUND: 'Refunded (cancelled order)',
+    },
+  },
+
+  wishlist: {
+    title: 'Wishlist',
+    add: 'Add to wishlist',
+    remove: 'Remove from wishlist',
+    added: 'Added "{{name}}" to your wishlist',
+    removed: 'Removed "{{name}}" from your wishlist',
+    empty: 'Your wishlist is empty. Tap the heart on a product to save it.',
+  },
+
+  search: {
+    searchFor: 'Search for "{{q}}"',
+    placeholder: 'Search products...',
+  },
+
+  policies: {
+    nav: 'Policies',
+    contact: 'Need more help? Call 1900 0000 or email hotro@dat.vn.',
+    shipping: {
+      title: 'Shipping policy',
+      intro: 'DAT ships nationwide with trusted carriers. You can track your order status under "Orders".',
+      sections: [
+        {
+          heading: 'Shipping fees',
+          items: [
+            'Free shipping on orders from 500,000₫ (merchandise value).',
+            'Orders under 500,000₫: flat 30,000₫ nationwide.',
+            'The shipping fee is shown at checkout before you place the order.',
+          ],
+        },
+        {
+          heading: 'Delivery time',
+          items: [
+            'Ho Chi Minh City and Hanoi inner districts: 1–2 business days.',
+            'Other provinces: 2–5 business days.',
+            'Bank transfer orders are processed once payment is received.',
+          ],
+        },
+        {
+          heading: 'Inspection on delivery',
+          items: [
+            'You may inspect the package before paying (cash on delivery).',
+            'If the package is damaged or contains the wrong item, refuse it and let us know.',
+          ],
+        },
+      ],
+    },
+    returns: {
+      title: 'Return policy',
+      intro: 'DAT offers free returns within 30 days of delivery.',
+      sections: [
+        {
+          heading: 'Eligibility',
+          items: [
+            'Within 30 days of receiving the order.',
+            'Items must be unused, with tags, labels, accessories and gifts included.',
+            'Manufacturer defects are replaced or refunded in full.',
+          ],
+        },
+        {
+          heading: 'How to return',
+          items: [
+            'Contact us by phone or email with your order code and photos of the item.',
+            'We send instructions and cover the return shipping.',
+            'Refunds are issued by bank transfer within 3–5 business days after we receive the item.',
+          ],
+        },
+        {
+          heading: 'Not eligible',
+          items: [
+            'Used items, damage caused by the user, or missing warranty seals.',
+            'Clearance items marked "final sale".',
+          ],
+        },
+      ],
     },
   },
 

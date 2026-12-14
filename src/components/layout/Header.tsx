@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import {
+  CloseOutlined,
   DashboardOutlined,
+  HeartOutlined,
   LogoutOutlined,
   MenuOutlined,
   ProfileOutlined,
+  SearchOutlined,
   ShoppingCartOutlined,
   UserOutlined,
 } from '@ant-design/icons';
@@ -16,6 +19,7 @@ import { cn } from '../../lib/cn';
 import { ROUTES, SECTIONS } from '../../routes';
 import { Logo } from '../ui/Logo';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { SearchBox } from './SearchBox';
 
 export function Header() {
   const { t } = useTranslation();
@@ -23,6 +27,8 @@ export function Header() {
   const { user, isAdmin, logout } = useAuth();
   const { totalQuantity } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
+  /** Màn hình nhỏ: ô tìm kiếm mở thành 1 hàng dưới header */
+  const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -42,6 +48,7 @@ export function Header() {
   const accountLinks = [
     { key: 'account', icon: <UserOutlined />, label: t('common.actions.account'), to: ROUTES.account },
     { key: 'orders', icon: <ProfileOutlined />, label: t('common.actions.orders'), to: ROUTES.orders },
+    { key: 'wishlist', icon: <HeartOutlined />, label: t('wishlist.title'), to: ROUTES.wishlist },
     ...(isAdmin ? [{ key: 'admin', icon: <DashboardOutlined />, label: t('common.nav.admin'), to: ROUTES.admin }] : []),
   ];
 
@@ -85,6 +92,17 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <SearchBox className="hidden w-56 xl:block 2xl:w-72" />
+          <Button
+            type="text"
+            shape="circle"
+            size="large"
+            className="xl:hidden"
+            icon={searchOpen ? <CloseOutlined /> : <SearchOutlined className="text-lg" />}
+            onClick={() => setSearchOpen((open) => !open)}
+            aria-label={t('search.placeholder')}
+            aria-expanded={searchOpen}
+          />
           <LanguageSwitcher className="hidden sm:inline-flex" />
           {cartButton}
 
@@ -118,6 +136,12 @@ export function Header() {
           />
         </div>
       </div>
+
+      {searchOpen && (
+        <div className="border-t border-slate-100 px-4 py-3 sm:px-6 xl:hidden">
+          <SearchBox autoFocus onDone={() => setSearchOpen(false)} />
+        </div>
+      )}
 
       <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} placement="right" size={300} title={<Logo />}>
         <nav className="flex flex-col" aria-label="Mobile">

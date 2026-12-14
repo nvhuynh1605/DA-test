@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { API_URL, SESSION_EXPIRED_EVENT } from '../lib/api';
 import { authStorage } from '../lib/auth-storage';
 import { authService } from '../services/auth';
-import type { LoginPayload, RegisterPayload, User } from '../types';
+import type { AuthResponse, LoginPayload, RegisterPayload, User } from '../types';
 import { AuthContext, type AuthContextValue } from './auth-context';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -19,6 +19,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.removeQueries({ queryKey: ['cart'] });
     queryClient.removeQueries({ queryKey: ['orders'] });
     queryClient.removeQueries({ queryKey: ['admin'] });
+    queryClient.removeQueries({ queryKey: ['account'] });
+    queryClient.removeQueries({ queryKey: ['wishlist'] });
   }, [queryClient]);
 
   const login = useCallback(
@@ -43,6 +45,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [clearPrivateCache],
   );
 
+  const loginWithGoogle = useCallback(
+    async (credential: string) => {
+      const session = await authService.loginWithGoogle(credential, true);
+      clearPrivateCache();
+      authStorage.save(session, true);
+      setUser(session.user);
+      return session.user;
+    },
+    [clearPrivateCache],
+  );
+
   const logout = useCallback(() => {
     authStorage.clear();
     setUser(null);
@@ -52,6 +65,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback((next: User) => {
     authStorage.updateUser(next);
     setUser(next);
+  }, []);
+
+  const replaceSession = useCallback((session: AuthResponse) => {
+    authStorage.replace(session);
+    setUser(session.user);
   }, []);
 
   // Token hết hạn (API trả 401) => đăng xuất và báo cho người dùng
@@ -87,10 +105,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: user?.role === 'ADMIN',
       login,
       register,
+      loginWithGoogle,
       logout,
       updateUser,
+      replaceSession,
     }),
-    [user, login, register, logout, updateUser],
+    [user, login, register, loginWithGoogle, logout, updateUser, replaceSession],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

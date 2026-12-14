@@ -6,7 +6,7 @@
  *   DELETE /account/reviews/{slug}
  *   DELETE /admin/reviews/{id}           quản trị viên gỡ đánh giá
  */
-import { apiRequest, apiSend, toQueryString } from '../lib/api';
+import { apiRequest, apiSend, apiUpload, toQueryString } from '../lib/api';
 import type { MyReview, ProductReviews, Review, ReviewPayload } from '../types';
 
 const mine = (slug: string) => `/account/reviews/${encodeURIComponent(slug)}`;
@@ -18,4 +18,6 @@ export const reviewService = {
   save: (slug: string, payload: ReviewPayload) => apiSend<Review>('PUT', mine(slug), payload),
   remove: (slug: string) => apiSend<void>('DELETE', mine(slug)),
   removeByAdmin: (id: string) => apiSend<void>('DELETE', `/admin/reviews/${id}`),
+  /** Tải 1 ảnh cho đánh giá => đường dẫn ảnh để gửi kèm trong images */
+  uploadImage: (file: File) => apiUpload<{ url: string }>('/account/uploads/review-images', file),
 };

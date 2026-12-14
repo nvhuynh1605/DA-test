@@ -36,6 +36,8 @@ export type Product = {
 
 export type ProductDetail = Omit<Product, 'categoryId'> & {
   description?: string | null;
+  /** Tất cả ảnh theo thứ tự (ảnh đầu tiên = imageUrl). Dữ liệu mock không có */
+  images?: string[];
   stock: number;
   category: { id: string; slug: string; name: string };
 };
@@ -72,6 +74,12 @@ export type User = {
   phone?: string | null;
   avatarUrl?: string | null;
   role?: Role;
+  /** false: tài khoản tạo bằng Google, chưa đặt mật khẩu (đổi mật khẩu không cần mật khẩu cũ) */
+  hasPassword?: boolean;
+  /** Đã liên kết tài khoản Google */
+  googleLinked?: boolean;
+  /** Số điểm thưởng hiện có */
+  points?: number;
 };
 
 export type LoginPayload = {
@@ -93,7 +101,8 @@ export type AuthResponse = {
 };
 
 export type UpdateProfilePayload = { fullName: string; phone: string };
-export type ChangePasswordPayload = { currentPassword: string; newPassword: string };
+/** currentPassword bỏ trống khi tài khoản (Google) chưa có mật khẩu */
+export type ChangePasswordPayload = { currentPassword?: string; newPassword: string };
 
 /** Một địa chỉ trong sổ địa chỉ giao hàng */
 export type Address = {
@@ -164,8 +173,15 @@ export type Order = {
   subtotal: number;
   shippingFee: number;
   discount: number;
+  /** Điểm thưởng đã dùng và số tiền được giảm nhờ đó */
+  pointsUsed?: number;
+  pointsDiscount?: number;
   total: number;
   couponCode?: string | null;
+  /** Điểm đã được cộng (đơn đã giao) */
+  pointsEarned?: number;
+  /** Điểm sẽ được cộng khi đơn giao thành công */
+  pointsToEarn?: number;
   cancelReason?: string | null;
   customer: CustomerRef;
   bankTransfer?: {
@@ -178,6 +194,8 @@ export type Order = {
     qrPayload?: string | null;
     /** Cửa hàng tự xác nhận đơn khi nhận được tiền (không cần chờ quản trị viên kiểm tra) */
     autoConfirm?: boolean;
+    /** Hạn thanh toán: quá hạn chưa nhận được tiền thì đơn tự huỷ. Chỉ có khi đơn đang chờ xác nhận */
+    payBefore?: string | null;
   } | null;
   history: OrderStatusEvent[];
   /** Khách tự huỷ được (chỉ khi đang chờ xác nhận) */
@@ -206,6 +224,16 @@ export type Quote = {
   total: number;
   couponCode?: string | null;
   freeShippingThreshold: number;
+  pointsUsed: number;
+  pointsDiscount: number;
+  /** Số điểm hiện có */
+  pointsBalance: number;
+  /** Số điểm tối đa dùng được cho đơn này */
+  pointsRedeemable: number;
+  /** 1 điểm = bao nhiêu đồng */
+  pointValue: number;
+  /** Số điểm được cộng khi đơn giao thành công */
+  pointsToEarn: number;
 };
 
 export type PlaceOrderPayload = {
@@ -215,8 +243,31 @@ export type PlaceOrderPayload = {
   note?: string;
   paymentMethod: PaymentMethod;
   couponCode?: string;
+  /** Dùng điểm thưởng để giảm tiền */
+  usePoints?: boolean;
   /** Lưu người nhận + địa chỉ vào sổ địa chỉ */
   saveAddress?: boolean;
+};
+
+export type PointTransaction = {
+  id: string;
+  type: 'EARN' | 'REDEEM' | 'REFUND';
+  /** > 0: cộng, < 0: trừ */
+  points: number;
+  balanceAfter: number;
+  orderCode?: string | null;
+  createdAt: string;
+};
+
+export type PointsInfo = {
+  enabled: boolean;
+  balance: number;
+  /** 1 điểm = bao nhiêu đồng */
+  pointValue: number;
+  /** Mỗi bao nhiêu đồng tiền hàng được 1 điểm */
+  earnPer: number;
+  maxRedeemPercent: number;
+  history: Page<PointTransaction>;
 };
 
 // ------------------------------------------------------------------ Quản trị
@@ -234,6 +285,8 @@ export type AdminProduct = {
   soldCount: number;
   stock: number;
   imageUrl?: string | null;
+  /** Tất cả ảnh theo thứ tự, ảnh đầu tiên là ảnh chính */
+  images: string[];
   placeholder?: string | null;
   isNew: boolean;
   featured: boolean;
@@ -250,7 +303,8 @@ export type AdminProductPayload = {
   price: number;
   originalPrice?: number | null;
   stock: number;
-  imageUrl?: string;
+  /** Ảnh theo thứ tự hiển thị (tối đa 8), ảnh đầu tiên là ảnh chính */
+  images: string[];
   placeholder?: string;
   isNew: boolean;
   featured: boolean;
@@ -363,6 +417,8 @@ export type Review = {
   id: string;
   rating: number;
   comment?: string | null;
+  /** Ảnh khách chụp kèm đánh giá */
+  images?: string[];
   authorName: string;
   createdAt: string;
   updatedAt: string;
@@ -384,7 +440,7 @@ export type MyReview = {
   review: Review | null;
 };
 
-export type ReviewPayload = { rating: number; comment?: string };
+export type ReviewPayload = { rating: number; comment?: string; images?: string[] };
 
 // ------------------------------------------------------------------ Đối soát chuyển khoản
 

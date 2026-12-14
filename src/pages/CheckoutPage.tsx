@@ -45,10 +45,12 @@ export function CheckoutPage() {
   // Mã giảm giá: ô nhập (couponInput) và mã đã áp dụng thành công (coupon)
   const [couponInput, setCouponInput] = useState('');
   const [coupon, setCoupon] = useState<string | undefined>();
+  const [usePoints, setUsePoints] = useState(false);
 
   const quoteQuery = useQuery({
-    queryKey: ['cart', 'quote', items, coupon],
-    queryFn: () => orderService.quote(coupon),
+    queryKey: ['cart', 'quote', items, coupon, usePoints],
+    queryFn: () => orderService.quote(coupon, usePoints),
+    placeholderData: (previous) => previous, // giữ số cũ trong lúc tính lại => không nhấp nháy
     enabled: items.length > 0,
     retry: false,
   });
@@ -58,8 +60,8 @@ export function CheckoutPage() {
     if (!code) return;
     try {
       await queryClient.fetchQuery({
-        queryKey: ['cart', 'quote', items, code],
-        queryFn: () => orderService.quote(code),
+        queryKey: ['cart', 'quote', items, code, usePoints],
+        queryFn: () => orderService.quote(code, usePoints),
       });
       setCoupon(code);
       void message.success(t('checkout.couponApplied', { code }));
@@ -118,11 +120,12 @@ export function CheckoutPage() {
   const onSubmit = handleSubmit(async ({ saveAddress, ...values }) => {
     const save = canSaveAddress && saveAddress;
     try {
-      const order = await placeOrder.mutateAsync({ ...values, couponCode: coupon, saveAddress: save });
+      const order = await placeOrder.mutateAsync({ ...values, couponCode: coupon, usePoints, saveAddress: save });
       await refresh(); // server đã làm trống giỏ hàng
       void queryClient.invalidateQueries({ queryKey: ['orders'] });
       void queryClient.invalidateQueries({ queryKey: ['products'] }); // tồn kho / đã bán thay đổi
       if (save) void queryClient.invalidateQueries({ queryKey: ['addresses'] });
+      if (usePoints) void queryClient.invalidateQueries({ queryKey: ['account', 'points'] });
       navigate(ROUTES.order(order.code), { replace: true, state: { justPlaced: true } });
     } catch (error) {
       if (!applyFieldErrors(error, setError, ['recipientName', 'phone', 'address', 'note'])) {
@@ -335,6 +338,20 @@ export function CheckoutPage() {
             )}
           </div>
 
+          {quote && quote.pointsRedeemable > 0 && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+              <Checkbox checked={usePoints} onChange={(e) => setUsePoints(e.target.checked)}>
+                <span className="font-medium text-slate-800">
+                  {t('points.useAtCheckout', {
+                    count: quote.pointsRedeemable,
+                    amount: formatPrice(quote.pointsRedeemable * quote.pointValue),
+                  })}
+                </span>
+              </Checkbox>
+              <p className="mt-1 pl-6 text-xs text-slate-500">{t('points.balance', { count: quote.pointsBalance })}</p>
+            </div>
+          )}
+
           {quoteQuery.isError && <Alert type="warning" showIcon title={getErrorMessage(quoteQuery.error, t)} />}
           {quote ? (
             <OrderTotals
@@ -343,6 +360,9 @@ export function CheckoutPage() {
               discount={quote.discount}
               total={quote.total}
               couponCode={quote.couponCode}
+              pointsUsed={quote.pointsUsed}
+              pointsDiscount={quote.pointsDiscount}
+              pointsToEarn={quote.pointsToEarn}
             />
           ) : (
             <Skeleton active paragraph={{ rows: 3 }} title={false} />

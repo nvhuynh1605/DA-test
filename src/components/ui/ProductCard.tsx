@@ -3,9 +3,11 @@ import { Button, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { useAddToCart } from '../../hooks/useAddToCart';
+import { mediaUrl } from '../../lib/api';
 import { discountPercent, formatPrice } from '../../lib/format';
 import { ROUTES } from '../../routes';
 import type { Product } from '../../types';
+import { WishlistButton } from '../product/WishlistButton';
 import { RatingSummary } from './RatingSummary';
 
 export function ProductCard({ product }: { product: Product }) {
@@ -24,7 +26,7 @@ export function ProductCard({ product }: { product: Product }) {
       >
         {product.imageUrl ? (
           <img
-            src={product.imageUrl}
+            src={mediaUrl(product.imageUrl)}
             alt=""
             loading="lazy"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
@@ -48,6 +50,9 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
       </Link>
+      <div className="absolute top-3 right-3">
+        <WishlistButton product={product} />
+      </div>
 
       <div className="flex flex-1 flex-col p-4">
         <h3 className="mb-2 line-clamp-2 min-h-12 font-medium text-slate-800">

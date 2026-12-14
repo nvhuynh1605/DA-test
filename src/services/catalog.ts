@@ -5,6 +5,8 @@
  *   GET /products?category=&q=&sort=&minPrice=&maxPrice=&page=&size=
  *   GET /products/featured?limit=
  *   GET /products/{slug}
+ *   GET /products/{slug}/related?limit=
+ *   GET /products/by-slugs?slugs=a,b
  */
 import { categories as mockCategories, featuredProducts as mockProducts } from '../data/mock';
 import { API_URL, apiRequest, delay, toQueryString } from '../lib/api';
@@ -56,6 +58,24 @@ export const catalogService = {
     if (API_URL) return apiRequest<Page<Product>>(`/products${toQueryString(params)}`);
     await delay(300);
     return mockSearch(params);
+  },
+
+  /** Sản phẩm liên quan: cùng danh mục, bán chạy trước */
+  async related(slug: string, limit = 8): Promise<Product[]> {
+    if (API_URL)
+      return apiRequest<Product[]>(`/products/${encodeURIComponent(slug)}/related${toQueryString({ limit })}`);
+    const current = mockProducts.find((p) => p.slug === slug);
+    return mockProducts
+      .filter((p) => p.slug !== slug)
+      .sort((a, b) => Number(b.categoryId === current?.categoryId) - Number(a.categoryId === current?.categoryId))
+      .slice(0, limit);
+  },
+
+  /** Nhiều sản phẩm theo slug, giữ nguyên thứ tự (sản phẩm không còn bán bị bỏ qua) */
+  async bySlugs(slugs: string[]): Promise<Product[]> {
+    if (slugs.length === 0) return [];
+    if (API_URL) return apiRequest<Product[]>(`/products/by-slugs${toQueryString({ slugs: slugs.join(',') })}`);
+    return slugs.flatMap((slug) => mockProducts.filter((p) => p.slug === slug));
   },
 
   async product(slug: string): Promise<ProductDetail | null> {
