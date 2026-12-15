@@ -9,6 +9,7 @@ import { PageContainer } from '../components/ui/PageContainer';
 import { ProductReviews } from '../components/review/ProductReviews';
 import { ProductGallery } from '../components/product/ProductGallery';
 import { ProductRail } from '../components/product/ProductRail';
+import { VariantPicker } from '../components/product/VariantPicker';
 import { WishlistButton } from '../components/product/WishlistButton';
 import { RatingSummary } from '../components/ui/RatingSummary';
 import { useAddToCart } from '../hooks/useAddToCart';
@@ -16,6 +17,7 @@ import { API_URL, ApiError } from '../lib/api';
 import { discountPercent, formatPrice } from '../lib/format';
 import { queryKeys } from '../lib/query';
 import { getRecentlyViewed, recordView } from '../lib/recently-viewed';
+import { findVariant } from '../lib/variants';
 import { productsByCategory, ROUTES } from '../routes';
 import { catalogService } from '../services/catalog';
 import type { Product, ProductDetail } from '../types';
@@ -28,6 +30,8 @@ export function ProductDetailPage() {
   const navigate = useNavigate();
   const { add, pending } = useAddToCart();
   const [quantity, setQuantity] = useState(1);
+  const [selection, setSelection] = useState<(string | null)[]>([]);
+  const [showVariantError, setShowVariantError] = useState(false);
 
   const {
     data: product,
@@ -83,12 +87,35 @@ export function ProductDetailPage() {
   }
   if (isError || !product) return <LoadError error={error} onRetry={() => void refetch()} />;
 
-  const discount = discountPercent(product.price, product.originalPrice);
-  const outOfStock = product.stock <= 0;
-  const maxQuantity = Math.max(1, Math.min(product.stock, 99));
+  const options = product.options ?? [];
+  const variants = product.variants ?? [];
+  const hasVariants = variants.length > 0;
+  // Chỉ có 1 biến thể => chọn sẵn
+  const effectiveSelection = hasVariants && variants.length === 1 ? variants[0].options : selection;
+  const variant = hasVariants ? findVariant(variants, effectiveSelection) : null;
+
+  const price = variant?.price ?? product.price;
+  const originalPrice = variant ? variant.originalPrice : product.originalPrice;
+  const maxPrice = hasVariants ? Math.max(...variants.map((v) => v.price)) : product.price;
+  const showRange = hasVariants && !variant && maxPrice > product.price;
+  const stock = variant?.stock ?? product.stock;
+  const discount = discountPercent(price, originalPrice);
+  const outOfStock = stock <= 0;
+  const maxQuantity = Math.max(1, Math.min(stock, 99));
+  const images = product.images?.length ? product.images : product.imageUrl ? [product.imageUrl] : [];
+  // Ảnh riêng của biến thể chưa có trong bộ ảnh sản phẩm => thêm vào cuối để xem được
+  const variantImages = variants.map((v) => v.imageUrl).filter((url): url is string => Boolean(url));
+  const galleryImages = [
+    ...images,
+    ...variantImages.filter((url, i) => !images.includes(url) && variantImages.indexOf(url) === i),
+  ];
 
   const handleAdd = async (goToCart: boolean) => {
-    const added = await add(toSummary(product), quantity);
+    if (hasVariants && !variant) {
+      setShowVariantError(true);
+      return;
+    }
+    const added = await add(toSummary(product), quantity, variant);
     if (added && goToCart) navigate(ROUTES.cart);
   };
 
@@ -107,7 +134,8 @@ export function ProductDetailPage() {
         <ProductGallery
           key={product.slug}
           name={product.name}
-          images={product.images?.length ? product.images : product.imageUrl ? [product.imageUrl] : []}
+          images={galleryImages}
+          highlight={variant?.imageUrl}
           placeholder={product.placeholder}
           badges={
             <div className="absolute top-4 left-4 flex flex-col gap-1">
@@ -140,16 +168,33 @@ export function ProductDetailPage() {
           </div>
 
           <div className="mb-6 rounded-2xl bg-brand-50 p-5">
-            <p className="text-3xl font-bold text-brand-600">{formatPrice(product.price)}</p>
-            {product.originalPrice && discount > 0 && (
+            <p className="text-3xl font-bold text-brand-600">
+              {showRange ? `${formatPrice(product.price)} – ${formatPrice(maxPrice)}` : formatPrice(price)}
+            </p>
+            {originalPrice && discount > 0 && !showRange && (
               <p className="mt-1 flex flex-wrap items-center gap-3 text-slate-500">
-                <span className="line-through">{formatPrice(product.originalPrice)}</span>
+                <span className="line-through">{formatPrice(originalPrice)}</span>
                 <span className="font-medium text-red-500">
-                  {t('product.youSave', { value: formatPrice(product.originalPrice - product.price) })}
+                  {t('product.youSave', { value: formatPrice(originalPrice - price) })}
                 </span>
               </p>
             )}
           </div>
+
+          {hasVariants && (
+            <VariantPicker
+              options={options}
+              variants={variants}
+              selection={effectiveSelection}
+              onChange={(next) => {
+                setSelection(next);
+                setShowVariantError(false);
+                const picked = findVariant(variants, next);
+                if (picked) setQuantity((q) => Math.max(1, Math.min(q, picked.stock, 99)));
+              }}
+              showError={showVariantError}
+            />
+          )}
 
           <div className="mb-6 flex flex-wrap items-center gap-4">
             <span className="font-medium text-slate-700">{t('product.quantity')}</span>
@@ -163,7 +208,7 @@ export function ProductDetailPage() {
               aria-label={t('product.quantity')}
             />
             <span className={outOfStock ? 'font-medium text-red-500' : 'text-sm text-slate-500'}>
-              {outOfStock ? t('product.outOfStock') : t('product.inStock', { count: product.stock })}
+              {outOfStock ? t('product.outOfStock') : t('product.inStock', { count: stock })}
             </span>
           </div>
 

@@ -1,7 +1,7 @@
 import { ShoppingCartOutlined } from '@ant-design/icons';
 import { Button, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { useAddToCart } from '../../hooks/useAddToCart';
 import { mediaUrl } from '../../lib/api';
 import { discountPercent, formatPrice } from '../../lib/format';
@@ -12,6 +12,7 @@ import { RatingSummary } from './RatingSummary';
 
 export function ProductCard({ product }: { product: Product }) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const { add, pending } = useAddToCart();
   const discount = discountPercent(product.price, product.originalPrice);
   const detailUrl = ROUTES.product(product.slug);
@@ -69,7 +70,11 @@ export function ProductCard({ product }: { product: Product }) {
 
         <div className="mt-auto flex items-end justify-between gap-2">
           <div>
-            <p className="text-lg font-bold text-brand-600">{formatPrice(product.price)}</p>
+            <p className="text-lg font-bold text-brand-600">
+              {product.hasVariants
+                ? t('product.priceFrom', { value: formatPrice(product.price) })
+                : formatPrice(product.price)}
+            </p>
             {product.originalPrice && discount > 0 && (
               <p className="text-sm text-slate-400 line-through">{formatPrice(product.originalPrice)}</p>
             )}
@@ -80,8 +85,9 @@ export function ProductCard({ product }: { product: Product }) {
             size="large"
             icon={<ShoppingCartOutlined />}
             loading={pending}
-            onClick={() => void add(product)}
-            aria-label={`${t('common.actions.addToCart')}: ${product.name}`}
+            // Sản phẩm có biến thể: mở trang chi tiết để chọn màu / size
+            onClick={() => (product.hasVariants ? navigate(detailUrl) : void add(product))}
+            aria-label={`${product.hasVariants ? t('product.chooseOptions') : t('common.actions.addToCart')}: ${product.name}`}
           />
         </div>
       </div>

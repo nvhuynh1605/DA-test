@@ -3,14 +3,30 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { API_URL } from '../lib/api';
 import { queryKeys } from '../lib/query';
 import { cartService } from '../services/cart';
-import type { Cart, CartLine, Product } from '../types';
+import type { Cart, CartLine, CartVariant, Product, ProductVariant } from '../types';
 import { useAuth } from './auth-context';
 import { CartContext, type CartContextValue } from './cart-context';
 
 const STORAGE_KEY = 'dat.cart';
 const MAX_QUANTITY = 99;
 
-type LocalItem = { product: Product; quantity: number };
+/** Biến thể lưu kèm dòng giỏ hàng của khách (giá + tồn kho lúc thêm, server kiểm tra lại khi gộp) */
+type LocalVariant = CartVariant & { price: number; stock: number };
+type LocalItem = { product: Product; variant?: LocalVariant | null; quantity: number };
+
+function toLocalVariant(variant: ProductVariant): LocalVariant {
+  return {
+    id: variant.id,
+    name: variant.name,
+    options: variant.options,
+    imageUrl: variant.imageUrl,
+    price: variant.price,
+    stock: variant.stock,
+  };
+}
+
+const sameLine = (item: LocalItem, productId: string, variantId?: string | null) =>
+  item.product.id === productId && (item.variant?.id ?? null) === (variantId ?? null);
 
 function loadLocalCart(): LocalItem[] {
   try {
@@ -49,7 +65,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const pending = loadLocalCart();
     if (pending.length === 0) return;
     cartService
-      .merge(pending.map((item) => ({ productId: item.product.id, quantity: item.quantity })))
+      .merge(
+        pending.map((item) => ({ productId: item.product.id, variantId: item.variant?.id, quantity: item.quantity })),
+      )
       .then((cart) => {
         setServerCart(cart);
         setLocalItems([]);
@@ -60,14 +78,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [serverMode, user, setServerCart]);
 
   const addItem = useCallback(
-    async (product: Product, quantity = 1) => {
+    async (product: Product, quantity = 1, variant?: ProductVariant | null) => {
       if (serverMode) {
-        setServerCart(await cartService.add(product.id, quantity));
+        setServerCart(await cartService.add(product.id, quantity, variant?.id));
         return;
       }
       setLocalItems((current) => {
-        const existing = current.find((item) => item.product.id === product.id);
-        if (!existing) return [...current, { product, quantity: Math.min(quantity, MAX_QUANTITY) }];
+        const existing = current.find((item) => sameLine(item, product.id, variant?.id));
+        if (!existing) {
+          const line = { product, variant: variant ? toLocalVariant(variant) : null };
+          return [...current, { ...line, quantity: Math.min(quantity, MAX_QUANTITY) }];
+        }
         return current.map((item) =>
           item === existing ? { ...item, quantity: Math.min(item.quantity + quantity, MAX_QUANTITY) } : item,
         );
@@ -77,14 +98,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const updateQuantity = useCallback(
-    async (productId: string, quantity: number) => {
+    async (line: CartLine, quantity: number) => {
       if (serverMode) {
-        setServerCart(await cartService.update(productId, quantity));
+        setServerCart(await cartService.update(line.product.id, quantity, line.variant?.id));
         return;
       }
       setLocalItems((current) =>
         current.map((item) =>
-          item.product.id === productId ? { ...item, quantity: Math.min(Math.max(quantity, 1), MAX_QUANTITY) } : item,
+          sameLine(item, line.product.id, line.variant?.id)
+            ? { ...item, quantity: Math.min(Math.max(quantity, 1), MAX_QUANTITY) }
+            : item,
         ),
       );
     },
@@ -92,12 +115,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const removeItem = useCallback(
-    async (productId: string) => {
+    async (line: CartLine) => {
       if (serverMode) {
-        setServerCart(await cartService.remove(productId));
+        setServerCart(await cartService.remove(line.product.id, line.variant?.id));
         return;
       }
-      setLocalItems((current) => current.filter((item) => item.product.id !== productId));
+      setLocalItems((current) => current.filter((item) => !sameLine(item, line.product.id, line.variant?.id)));
     },
     [serverMode, setServerCart],
   );
@@ -127,12 +150,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
         ...actions,
       };
     }
-    const items: CartLine[] = localItems.map(({ product, quantity }) => ({
-      product,
-      quantity,
-      available: true,
-      lineTotal: product.price * quantity,
-    }));
+    const items: CartLine[] = localItems.map(({ product, variant, quantity }) => {
+      const unitPrice = variant?.price ?? product.price;
+      return { product, variant, quantity, unitPrice, available: true, lineTotal: unitPrice * quantity };
+    });
     return {
       items,
       totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),

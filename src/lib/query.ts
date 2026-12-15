@@ -30,6 +30,8 @@ export const queryKeys = {
   addresses: (userId: string) => ['addresses', userId] as const,
   orders: (page: number) => ['orders', 'list', page] as const,
   order: (code: string) => ['orders', 'detail', code] as const,
+  /** Đổi trả của 1 đơn (nằm dưới 'orders' => tự xoá khi đăng xuất cùng đơn hàng) */
+  orderReturns: (code: string) => ['orders', 'returns', code] as const,
   /** Sản phẩm yêu thích của người dùng đang đăng nhập */
   wishlist: (userId: string) => ['wishlist', 'list', userId] as const,
   wishlistIds: (userId: string) => ['wishlist', 'ids', userId] as const,

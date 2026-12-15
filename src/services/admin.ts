@@ -18,11 +18,22 @@ import type {
   PaymentSettings,
   PaymentTransaction,
   RevenueGroupBy,
+  ReturnRequest,
+  ReturnStatus,
   RevenueReport,
   Role,
+  UpdateReturnStatusPayload,
 } from '../types';
 
 export const adminService = {
+  returns: (params: { status?: ReturnStatus; keyword?: string; page?: number; size?: number }) =>
+    apiRequest<Page<ReturnRequest>>(`/admin/returns${toQueryString(params)}`),
+  returnDetail: (code: string) => apiRequest<ReturnRequest>(`/admin/returns/${encodeURIComponent(code)}`),
+  /** Số yêu cầu đổi trả đang chờ duyệt (badge trên menu) */
+  pendingReturns: () => apiRequest<number>('/admin/returns/pending-count'),
+  updateReturnStatus: (code: string, payload: UpdateReturnStatusPayload) =>
+    apiSend<ReturnRequest>('PATCH', `/admin/returns/${encodeURIComponent(code)}/status`, payload),
+
   stats: () => apiRequest<AdminStats>('/admin/stats'),
   revenue: (params: { from?: string; to?: string; groupBy: RevenueGroupBy }) =>
     apiRequest<RevenueReport>(`/admin/stats/revenue${toQueryString(params)}`),

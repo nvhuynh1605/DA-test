@@ -5,6 +5,7 @@ import { App, Button, Input, Popconfirm, Result, Skeleton } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
 import { OrderDetailView } from '../components/order/OrderDetailView';
+import { OrderReturns } from '../components/returns/OrderReturns';
 import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
 import { useAuth } from '../contexts/auth-context';
@@ -126,6 +127,12 @@ export function OrderDetailPage() {
           }
         />
       </div>
+      {/* Đơn đã giao: gửi / theo dõi yêu cầu đổi trả */}
+      {order.status === 'DELIVERED' && (
+        <div className="mt-6">
+          <OrderReturns order={order} />
+        </div>
+      )}
     </PageContainer>
   );
 }

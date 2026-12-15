@@ -3,7 +3,7 @@ import { App } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useCart } from '../contexts/cart-context';
 import { getErrorMessage } from '../lib/errors';
-import type { Product } from '../types';
+import type { Product, ProductVariant } from '../types';
 
 /** Thêm vào giỏ + thông báo thành công/thất bại (vd: hết hàng) */
 export function useAddToCart() {
@@ -12,11 +12,12 @@ export function useAddToCart() {
   const { addItem } = useCart();
   const [pending, setPending] = useState(false);
 
-  const add = async (product: Product, quantity = 1) => {
+  const add = async (product: Product, quantity = 1, variant?: ProductVariant | null) => {
     setPending(true);
     try {
-      await addItem(product, quantity);
-      void message.success(t('common.addedToCart', { name: product.name }));
+      await addItem(product, quantity, variant);
+      const name = variant ? `${product.name} (${variant.name})` : product.name;
+      void message.success(t('common.addedToCart', { name }));
       return true;
     } catch (error) {
       void message.error(getErrorMessage(error, t));

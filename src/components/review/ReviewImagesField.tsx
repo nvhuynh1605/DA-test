@@ -12,20 +12,29 @@ const MAX_BYTES = 5 * 1024 * 1024;
 type Props = {
   value?: string[];
   onChange?: (value: string[]) => void;
+  /** Số ảnh tối đa (mặc định 4 — ảnh đánh giá) */
+  max?: number;
+  /** Hàm tải ảnh lên (mặc định: ảnh đánh giá) */
+  upload?: (file: File) => Promise<{ url: string }>;
 };
 
 /** Ảnh kèm đánh giá: chọn ảnh => tải lên ngay (lần lượt, giữ thứ tự đã chọn), tối đa 4 ảnh */
-export function ReviewImagesField({ value = [], onChange }: Props) {
+export function ReviewImagesField({
+  value = [],
+  onChange,
+  max = MAX_REVIEW_IMAGES,
+  upload: uploadFile = reviewService.uploadImage,
+}: Props) {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
-  const remaining = MAX_REVIEW_IMAGES - value.length - uploading;
+  const remaining = max - value.length - uploading;
 
   const upload = async (files: File[]) => {
     const accepted = files.slice(0, Math.max(0, remaining));
     if (files.length > accepted.length) {
-      void message.warning(t('product.reviews.images.max', { count: MAX_REVIEW_IMAGES }));
+      void message.warning(t('product.reviews.images.max', { count: max }));
     }
     let current = value;
     for (const file of accepted) {
@@ -35,7 +44,7 @@ export function ReviewImagesField({ value = [], onChange }: Props) {
       }
       setUploading((n) => n + 1);
       try {
-        const { url } = await reviewService.uploadImage(file);
+        const { url } = await uploadFile(file);
         current = [...current, url];
         onChange?.(current);
       } catch (error) {
@@ -80,7 +89,7 @@ export function ReviewImagesField({ value = [], onChange }: Props) {
           onClick={() => inputRef.current?.click()}
           aria-label={t('product.reviews.images.add')}
         >
-          {value.length + uploading}/{MAX_REVIEW_IMAGES}
+          {value.length + uploading}/{max}
         </Button>
       )}
       <input

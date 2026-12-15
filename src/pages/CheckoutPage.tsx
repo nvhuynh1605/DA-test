@@ -13,7 +13,7 @@ import { FormField } from '../components/ui/FormField';
 import { PageContainer } from '../components/ui/PageContainer';
 import { ProductImage } from '../components/ui/ProductImage';
 import { useAuth } from '../contexts/auth-context';
-import { useCart } from '../contexts/cart-context';
+import { cartLineKey, useCart } from '../contexts/cart-context';
 import { useAddresses } from '../hooks/useAddresses';
 import { applyFieldErrors, getErrorMessage } from '../lib/errors';
 import { formatPrice } from '../lib/format';
@@ -287,12 +287,12 @@ export function CheckoutPage() {
         <aside className="h-fit space-y-4 rounded-2xl border border-slate-100 bg-white p-5 lg:sticky lg:top-24">
           <h2 className="text-lg font-semibold text-slate-900">{t('cart.summary')}</h2>
           <ul className="max-h-72 space-y-3 overflow-y-auto">
-            {items.map(({ product, quantity, lineTotal }) => (
-              <li key={product.id} className="flex items-center gap-3">
+            {items.map(({ product, variant, quantity, lineTotal }) => (
+              <li key={cartLineKey({ product, variant })} className="flex items-center gap-3">
                 <div className="relative">
                   <ProductImage
                     name={product.name}
-                    imageUrl={product.imageUrl}
+                    imageUrl={variant?.imageUrl ?? product.imageUrl}
                     placeholder={product.placeholder}
                     className="h-14 w-14"
                     emojiClassName="text-2xl"
@@ -301,7 +301,10 @@ export function CheckoutPage() {
                     {quantity}
                   </span>
                 </div>
-                <span className="line-clamp-2 flex-1 text-sm text-slate-700">{product.name}</span>
+                <span className="flex-1 text-sm text-slate-700">
+                  <span className="line-clamp-2">{product.name}</span>
+                  {variant && <span className="block text-xs text-slate-500">{variant.name}</span>}
+                </span>
                 <span className="text-sm font-medium">{formatPrice(lineTotal)}</span>
               </li>
             ))}

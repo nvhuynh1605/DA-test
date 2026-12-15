@@ -6,7 +6,7 @@ import { OrderTotals } from '../components/order/OrderDetailView';
 import { PageContainer } from '../components/ui/PageContainer';
 import { ProductImage } from '../components/ui/ProductImage';
 import { useAuth } from '../contexts/auth-context';
-import { useCart } from '../contexts/cart-context';
+import { cartLineKey, useCart } from '../contexts/cart-context';
 import { getErrorMessage } from '../lib/errors';
 import { formatPrice } from '../lib/format';
 import { ROUTES } from '../routes';
@@ -79,7 +79,7 @@ export function CartPage() {
       <div className="grid gap-8 lg:grid-cols-3">
         <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white lg:col-span-2">
           {items.map((item) => (
-            <CartRow key={item.product.id} item={item} />
+            <CartRow key={cartLineKey(item)} item={item} />
           ))}
         </ul>
 
@@ -117,7 +117,8 @@ function CartRow({ item }: { item: CartLine }) {
   const { t } = useTranslation();
   const { message } = App.useApp();
   const { updateQuantity, removeItem } = useCart();
-  const { product } = item;
+  const { product, variant } = item;
+  const label = variant ? `${product.name} (${variant.name})` : product.name;
   const max = Math.max(1, Math.min(item.stock ?? 99, 99));
 
   const run = async (action: () => Promise<void>, success?: string) => {
@@ -134,7 +135,7 @@ function CartRow({ item }: { item: CartLine }) {
       <Link to={ROUTES.product(product.slug)}>
         <ProductImage
           name={product.name}
-          imageUrl={product.imageUrl}
+          imageUrl={variant?.imageUrl ?? product.imageUrl}
           placeholder={product.placeholder}
           className="h-20 w-20 sm:h-24 sm:w-24"
           emojiClassName="text-4xl"
@@ -149,8 +150,13 @@ function CartRow({ item }: { item: CartLine }) {
           >
             {product.name}
           </Link>
+          {variant && (
+            <p className="text-sm text-slate-600">
+              {t('product.variant')}: <span className="font-medium">{variant.name}</span>
+            </p>
+          )}
           <p className="text-sm text-slate-500">
-            {t('cart.unitPrice')}: {formatPrice(product.price)}
+            {t('cart.unitPrice')}: {formatPrice(item.unitPrice ?? product.price)}
           </p>
           {!item.available && <p className="text-sm font-medium text-red-500">{t('cart.unavailable')}</p>}
           {item.stock !== undefined && item.stock <= 10 && item.stock > 0 && (
@@ -163,8 +169,8 @@ function CartRow({ item }: { item: CartLine }) {
             min={1}
             max={max}
             value={item.quantity}
-            onChange={(value) => value && value !== item.quantity && void run(() => updateQuantity(product.id, value))}
-            aria-label={`${t('product.quantity')}: ${product.name}`}
+            onChange={(value) => value && value !== item.quantity && void run(() => updateQuantity(item, value))}
+            aria-label={`${t('product.quantity')}: ${label}`}
             className="w-20"
           />
           <p className="w-28 text-right font-semibold text-slate-900">{formatPrice(item.lineTotal)}</p>
@@ -172,8 +178,8 @@ function CartRow({ item }: { item: CartLine }) {
             type="text"
             danger
             icon={<DeleteOutlined />}
-            aria-label={`${t('common.actions.delete')}: ${product.name}`}
-            onClick={() => void run(() => removeItem(product.id), t('cart.removed', { name: product.name }))}
+            aria-label={`${t('common.actions.delete')}: ${label}`}
+            onClick={() => void run(() => removeItem(item), t('cart.removed', { name: label }))}
           />
         </div>
       </div>

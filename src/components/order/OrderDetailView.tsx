@@ -95,7 +95,7 @@ export function OrderDetailView({
 
       <ul className="divide-y divide-slate-100 rounded-2xl border border-slate-100 bg-white">
         {order.items.map((item) => (
-          <li key={`${item.productSlug}-${item.productId}`} className="flex items-center gap-4 p-4">
+          <li key={item.id ?? `${item.productSlug}-${item.variantId}`} className="flex items-center gap-4 p-4">
             <ProductImage
               name={item.productName}
               imageUrl={item.imageUrl}
@@ -112,6 +112,11 @@ export function OrderDetailView({
                 </Link>
               ) : (
                 <span className="line-clamp-2 font-medium text-slate-800">{item.productName}</span>
+              )}
+              {item.variantName && (
+                <p className="text-sm text-slate-600">
+                  {t('product.variant')}: {item.variantName}
+                </p>
               )}
               <p className="text-sm text-slate-500">
                 {formatPrice(item.unitPrice)} × {item.quantity}

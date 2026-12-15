@@ -4,10 +4,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { App, Button, Form, Input, InputNumber, Modal, Popconfirm, Select, Switch, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ProductImagesField } from '../../components/admin/ProductImagesField';
+import { ProductVariantsField } from '../../components/admin/ProductVariantsField';
 import { ProductImage } from '../../components/ui/ProductImage';
 import { applyAntdFieldErrors } from '../../lib/antd-form';
 import { getErrorMessage } from '../../lib/errors';
 import { formatPrice } from '../../lib/format';
+import { EMPTY_VARIANT_CONFIG, variantConfigFrom, type VariantConfig } from '../../lib/variants';
 import { adminService } from '../../services/admin';
 import type { AdminProduct, AdminProductPayload } from '../../types';
 
@@ -23,6 +25,9 @@ const FORM_FIELDS = [
   'images',
   'placeholder',
 ];
+
+/** Giá trị form: payload gửi lên + ô bật biến thể + cấu hình biến thể (tách ra lúc lưu) */
+type ProductFormValues = AdminProductPayload & { hasVariants: boolean; variantConfig: VariantConfig };
 
 type Filters = { q?: string; categoryId?: string; active?: boolean; page: number };
 
@@ -139,7 +144,14 @@ export function AdminProductsPage() {
             width: 130,
             render: (price: number, p) => (
               <>
-                <p className="font-medium">{formatPrice(price)}</p>
+                <p className="font-medium">
+                  {p.variants.length > 0 ? t('product.priceFrom', { value: formatPrice(price) }) : formatPrice(price)}
+                </p>
+                {p.variants.length > 0 && (
+                  <p className="text-xs text-slate-500">
+                    {t('admin.products.variants.count', { count: p.variants.length })}
+                  </p>
+                )}
                 {p.originalPrice && (
                   <p className="text-xs text-slate-400 line-through">{formatPrice(p.originalPrice)}</p>
                 )}
@@ -234,17 +246,39 @@ type ProductFormModalProps = {
 function ProductFormModal({ product, categoryOptions, onClose, onSaved }: ProductFormModalProps) {
   const { t } = useTranslation();
   const { message } = App.useApp();
-  const [form] = Form.useForm<AdminProductPayload>();
+  const [form] = Form.useForm<ProductFormValues>();
+  const hasVariants = Form.useWatch('hasVariants', form) ?? false;
+  const images = Form.useWatch('images', form);
+  const basePrice = Form.useWatch('price', form);
 
   const save = useMutation({
     mutationFn: (values: AdminProductPayload) =>
       product ? adminService.updateProduct(product.id, values) : adminService.createProduct(values),
   });
 
-  const onFinish = async (values: AdminProductPayload) => {
+  const onFinish = async ({ hasVariants: withVariants, variantConfig, ...values }: ProductFormValues) => {
+    // Chỉ giữ các thuộc tính đã đặt tên; giá / tồn kho của sản phẩm do backend tính từ biến thể
+    const named = variantConfig.optionNames.map((name) => name.trim()).filter(Boolean);
+    const payload: AdminProductPayload = withVariants
+      ? {
+          ...values,
+          price: null,
+          originalPrice: null,
+          stock: null,
+          optionNames: named,
+          variants: variantConfig.variants.map((v) => ({
+            id: v.id,
+            options: v.options.slice(0, named.length),
+            price: v.price,
+            originalPrice: v.originalPrice || null,
+            stock: v.stock,
+            imageUrl: v.imageUrl ?? null,
+          })),
+        }
+      : { ...values, originalPrice: values.originalPrice ?? null, optionNames: [], variants: [] };
     try {
       // Ô để trống => không gửi (backend tự tạo slug, coi như không giảm giá...)
-      await save.mutateAsync({ ...values, originalPrice: values.originalPrice ?? null });
+      await save.mutateAsync(payload);
       void message.success(t('admin.products.saved'));
       onSaved();
     } catch (error) {
@@ -252,7 +286,7 @@ function ProductFormModal({ product, categoryOptions, onClose, onSaved }: Produc
     }
   };
 
-  const initialValues: Partial<AdminProductPayload> = product
+  const initialValues: Partial<ProductFormValues> = product
     ? {
         name: product.name,
         slug: product.slug,
@@ -266,8 +300,21 @@ function ProductFormModal({ product, categoryOptions, onClose, onSaved }: Produc
         isNew: product.isNew,
         featured: product.featured,
         active: product.active,
+        hasVariants: product.variants.length > 0,
+        variantConfig: variantConfigFrom(
+          product.optionNames,
+          product.variants.map((v) => ({ ...v, originalPrice: v.originalPrice ?? null })),
+        ),
       }
-    : { stock: 0, images: [], isNew: true, featured: false, active: true };
+    : {
+        stock: 0,
+        images: [],
+        isNew: true,
+        featured: false,
+        active: true,
+        hasVariants: false,
+        variantConfig: EMPTY_VARIANT_CONFIG,
+      };
 
   const moneyInput = (
     <InputNumber<number>
@@ -289,7 +336,7 @@ function ProductFormModal({ product, categoryOptions, onClose, onSaved }: Produc
       okText={t('common.actions.save')}
       cancelText={t('common.actions.cancel')}
       confirmLoading={save.isPending}
-      width={720}
+      width={hasVariants ? 900 : 720}
       destroyOnHidden
     >
       <Form
@@ -320,19 +367,47 @@ function ProductFormModal({ product, categoryOptions, onClose, onSaved }: Produc
           <Form.Item name="categoryId" label={t('admin.products.category')} rules={[{ required: true }]}>
             <Select options={categoryOptions} showSearch={{ optionFilterProp: 'label' }} />
           </Form.Item>
-          <Form.Item name="price" label={t('admin.products.price')} rules={[{ required: true }]}>
-            {moneyInput}
+          <Form.Item name="hasVariants" valuePropName="checked" className="sm:col-span-2">
+            <SwitchRow label={t('admin.products.variants.toggle')} />
           </Form.Item>
-          <Form.Item
-            name="originalPrice"
-            label={t('admin.products.originalPrice')}
-            extra={t('admin.products.originalPriceHint')}
-          >
-            {moneyInput}
-          </Form.Item>
-          <Form.Item name="stock" label={t('admin.products.stock')} rules={[{ required: true }]}>
-            <InputNumber min={0} max={1_000_000} className="w-full" />
-          </Form.Item>
+          {hasVariants ? (
+            <Form.Item
+              name="variantConfig"
+              required
+              label={t('admin.products.variants.label')}
+              extra={t('admin.products.variants.hint')}
+              className="sm:col-span-2"
+              rules={[
+                {
+                  validator: (_, config?: VariantConfig) => {
+                    const named = config?.optionNames.filter((n) => n.trim()) ?? [];
+                    if (named.length === 0) return Promise.reject(new Error(t('admin.products.variants.nameRequired')));
+                    if (!config?.variants.length)
+                      return Promise.reject(new Error(t('admin.products.variants.required')));
+                    return Promise.resolve();
+                  },
+                },
+              ]}
+            >
+              <ProductVariantsField images={images} defaultPrice={basePrice} />
+            </Form.Item>
+          ) : (
+            <>
+              <Form.Item name="price" label={t('admin.products.price')} rules={[{ required: true }]}>
+                {moneyInput}
+              </Form.Item>
+              <Form.Item
+                name="originalPrice"
+                label={t('admin.products.originalPrice')}
+                extra={t('admin.products.originalPriceHint')}
+              >
+                {moneyInput}
+              </Form.Item>
+              <Form.Item name="stock" label={t('admin.products.stock')} rules={[{ required: true }]}>
+                <InputNumber min={0} max={1_000_000} className="w-full" />
+              </Form.Item>
+            </>
+          )}
           <Form.Item
             name="placeholder"
             label={t('admin.products.placeholder')}

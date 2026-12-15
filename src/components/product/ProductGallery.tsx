@@ -10,12 +10,21 @@ type ProductGalleryProps = {
   placeholder?: string | null;
   /** Nhãn đè lên ảnh lớn (giảm giá, NEW) */
   badges?: ReactNode;
+  /** Chuyển ảnh lớn sang ảnh này mỗi khi giá trị thay đổi (vd: ảnh của biến thể vừa chọn) */
+  highlight?: string | null;
 };
 
 /** Ảnh lớn + hàng ảnh nhỏ để chọn (chỉ hiện khi sản phẩm có từ 2 ảnh) */
-export function ProductGallery({ name, images, placeholder, badges }: ProductGalleryProps) {
+export function ProductGallery({ name, images, placeholder, badges, highlight }: ProductGalleryProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState(0);
+  // Điều chỉnh state ngay khi render (không cần effect): chọn biến thể khác => hiện ảnh của biến thể đó
+  const [shownHighlight, setShownHighlight] = useState(highlight);
+  if (highlight !== shownHighlight) {
+    setShownHighlight(highlight);
+    const index = highlight ? images.indexOf(highlight) : -1;
+    if (index >= 0) setSelected(index);
+  }
   const current = images[Math.min(selected, images.length - 1)] ?? null;
 
   return (

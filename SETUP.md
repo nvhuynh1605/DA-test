@@ -109,6 +109,12 @@ src/
   dựa trên `VITE_API_URL`. Link ảnh ngoài (`https://...`, vd ảnh trên Cloudinary khi backend đặt `CLOUDINARY_URL`) giữ nguyên.
 - **Xuất Excel**: `apiDownload()` tải file kèm token rồi lưu với tên lấy từ header `Content-Disposition`.
 - **Đã xem gần đây** lưu slug trong `localStorage` (`dat.recentlyViewed`, tối đa 12) — không cần đăng nhập.
+- **Biến thể sản phẩm**: mỗi dòng giỏ xác định bởi `productId` + `variantId` (`cartLineKey()` trong `src/contexts/cart-context.ts`);
+  giỏ của khách vãng lai (`dat.cart`) lưu kèm phân loại và được gộp lên server khi đăng nhập. Chọn phân loại ở trang chi tiết
+  (`VariantPicker`); thẻ sản phẩm có phân loại dẫn tới trang chi tiết thay vì thêm thẳng vào giỏ. Quản trị nhập phân loại ở form
+  sản phẩm (`ProductVariantsField`: nhập tên nhóm + giá trị rồi bấm "Tạo biến thể").
+- **Đổi trả**: mục "Đổi trả" (`#returns`) ở trang chi tiết đơn đã giao (`src/components/returns/`); quản trị xử lý ở
+  **Quản trị → Đổi trả** (menu hiện số yêu cầu chờ duyệt). Thời hạn đổi trả do backend quyết định (`RETURN_WINDOW_DAYS`).
 
 ## Đăng nhập Google
 

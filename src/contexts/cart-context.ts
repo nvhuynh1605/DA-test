@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { CartLine, Product } from '../types';
+import type { CartLine, Product, ProductVariant } from '../types';
 
 export type CartContextValue = {
   items: CartLine[];
@@ -8,10 +8,13 @@ export type CartContextValue = {
   subtotal: number;
   /** true khi đang tải giỏ hàng từ server lần đầu */
   isLoading: boolean;
-  /** Các hàm dưới đây có thể ném ApiError (vd: OUT_OF_STOCK) — nơi gọi tự hiển thị lỗi */
-  addItem: (product: Product, quantity?: number) => Promise<void>;
-  updateQuantity: (productId: string, quantity: number) => Promise<void>;
-  removeItem: (productId: string) => Promise<void>;
+  /**
+   * Các hàm dưới đây có thể ném ApiError (vd: OUT_OF_STOCK) — nơi gọi tự hiển thị lỗi.
+   * Sản phẩm có biến thể: truyền biến thể đã chọn; mỗi (sản phẩm, biến thể) là 1 dòng.
+   */
+  addItem: (product: Product, quantity?: number, variant?: ProductVariant | null) => Promise<void>;
+  updateQuantity: (line: CartLine, quantity: number) => Promise<void>;
+  removeItem: (line: CartLine) => Promise<void>;
   clear: () => Promise<void>;
   /** Tải lại giỏ hàng từ server (vd: sau khi đặt hàng) */
   refresh: () => Promise<void>;
@@ -23,4 +26,9 @@ export function useCart() {
   const context = useContext(CartContext);
   if (!context) throw new Error('useCart phải được dùng bên trong <CartProvider>');
   return context;
+}
+
+/** Khoá duy nhất của 1 dòng giỏ hàng (sản phẩm + biến thể) — dùng làm React key */
+export function cartLineKey(line: Pick<CartLine, 'product' | 'variant'>) {
+  return line.variant ? `${line.product.id}:${line.variant.id}` : line.product.id;
 }

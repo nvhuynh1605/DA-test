@@ -5,18 +5,21 @@ import {
   DashboardOutlined,
   GiftOutlined,
   MenuOutlined,
+  RollbackOutlined,
   ShopOutlined,
   ShoppingOutlined,
   TagsOutlined,
   TeamOutlined,
 } from '@ant-design/icons';
-import { Avatar, Button, Drawer, Menu, type MenuProps } from 'antd';
+import { useQuery } from '@tanstack/react-query';
+import { Avatar, Badge, Button, Drawer, Menu, type MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../contexts/auth-context';
 import { ROUTES } from '../routes';
+import { adminService } from '../services/admin';
 
 /** Khung trang quản trị: menu trái (desktop) / ngăn kéo (mobile) + nội dung */
 export function AdminLayout() {
@@ -25,6 +28,12 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  // Số yêu cầu đổi trả chờ duyệt (cập nhật mỗi phút và sau mỗi thao tác quản trị)
+  const { data: pendingReturns = 0 } = useQuery({
+    queryKey: ['admin', 'returns', 'pending-count'],
+    queryFn: adminService.pendingReturns,
+    refetchInterval: 60_000,
+  });
 
   const items: MenuProps['items'] = [
     { key: ROUTES.admin, icon: <DashboardOutlined />, label: t('admin.menu.dashboard') },
@@ -32,6 +41,16 @@ export function AdminLayout() {
     { key: ROUTES.adminProducts, icon: <AppstoreOutlined />, label: t('admin.menu.products') },
     { key: ROUTES.adminCategories, icon: <TagsOutlined />, label: t('admin.menu.categories') },
     { key: ROUTES.adminCoupons, icon: <GiftOutlined />, label: t('admin.menu.coupons') },
+    {
+      key: ROUTES.adminReturns,
+      icon: <RollbackOutlined />,
+      label: (
+        <span className="flex items-center justify-between gap-2">
+          {t('admin.menu.returns')}
+          <Badge count={pendingReturns} size="small" />
+        </span>
+      ),
+    },
     { key: ROUTES.adminPayments, icon: <BankOutlined />, label: t('admin.menu.payments') },
     { key: ROUTES.adminUsers, icon: <TeamOutlined />, label: t('admin.menu.users') },
   ];
@@ -43,6 +62,7 @@ export function AdminLayout() {
       ROUTES.adminCategories,
       ROUTES.adminCoupons,
       ROUTES.adminPayments,
+      ROUTES.adminReturns,
       ROUTES.adminUsers,
     ].find((key) => pathname.startsWith(key)) ?? ROUTES.admin;
 

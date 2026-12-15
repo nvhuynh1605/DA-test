@@ -32,6 +32,21 @@ export type Product = {
   imageUrl?: string | null;
   placeholder: string;
   isNew?: boolean;
+  /** Có biến thể (màu, size...) => phải chọn phân loại ở trang chi tiết trước khi thêm vào giỏ */
+  hasVariants?: boolean;
+};
+
+/** Một biến thể sản phẩm với giá + tồn kho riêng */
+export type ProductVariant = {
+  id: string;
+  /** Giá trị thuộc tính theo thứ tự `ProductDetail.options`, vd: ["Đỏ", "M"] */
+  options: string[];
+  /** "Đỏ / M" */
+  name: string;
+  price: number;
+  originalPrice?: number | null;
+  stock: number;
+  imageUrl?: string | null;
 };
 
 export type ProductDetail = Omit<Product, 'categoryId'> & {
@@ -40,6 +55,9 @@ export type ProductDetail = Omit<Product, 'categoryId'> & {
   images?: string[];
   stock: number;
   category: { id: string; slug: string; name: string };
+  /** Tên thuộc tính biến thể, vd: ["Màu sắc", "Kích cỡ"]; rỗng = không có biến thể */
+  options?: string[];
+  variants?: ProductVariant[];
 };
 
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'best_selling' | 'rating';
@@ -117,9 +135,16 @@ export type AddressPayload = Omit<Address, 'id' | 'isDefault'> & { isDefault?: b
 
 // ------------------------------------------------------------------ Giỏ hàng
 
+/** Biến thể đã chọn của 1 dòng giỏ hàng */
+export type CartVariant = { id: string; name: string; options: string[]; imageUrl?: string | null };
+
 export type CartLine = {
   product: Product;
+  /** Biến thể đã chọn (null nếu sản phẩm không có biến thể) */
+  variant?: CartVariant | null;
   quantity: number;
+  /** Đơn giá hiện tại (giá biến thể nếu có) */
+  unitPrice: number;
   /** Tồn kho hiện tại (chỉ có khi giỏ hàng lưu trên server) */
   stock?: number;
   /** false: sản phẩm ngừng bán / không đủ hàng => không thanh toán được */
@@ -140,9 +165,13 @@ export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'SHIPPING' | 'DELIVERED' | '
 export type PaymentMethod = 'COD' | 'BANK_TRANSFER';
 
 export type OrderItem = {
+  id?: string;
   productId: string | null;
   productSlug: string;
   productName: string;
+  variantId?: string | null;
+  /** Tên biến thể lúc đặt, vd: "Đỏ / M" */
+  variantName?: string | null;
   imageUrl?: string | null;
   placeholder?: string | null;
   unitPrice: number;
@@ -251,7 +280,8 @@ export type PlaceOrderPayload = {
 
 export type PointTransaction = {
   id: string;
-  type: 'EARN' | 'REDEEM' | 'REFUND';
+  /** CLAWBACK: thu hồi điểm đã tích khi hàng được trả lại hoàn tiền */
+  type: 'EARN' | 'REDEEM' | 'REFUND' | 'CLAWBACK';
   /** > 0: cộng, < 0: trừ */
   points: number;
   balanceAfter: number;
@@ -268,6 +298,104 @@ export type PointsInfo = {
   earnPer: number;
   maxRedeemPercent: number;
   history: Page<PointTransaction>;
+};
+
+// ------------------------------------------------------------------ Đổi trả / hoàn tiền
+
+export type ReturnType = 'REFUND' | 'EXCHANGE';
+export type ReturnReason = 'DEFECTIVE' | 'WRONG_ITEM' | 'NOT_AS_DESCRIBED' | 'CHANGED_MIND' | 'OTHER';
+export type ReturnStatus = 'REQUESTED' | 'APPROVED' | 'RECEIVED' | 'COMPLETED' | 'REJECTED' | 'CANCELLED';
+
+export type ReturnItem = {
+  orderItemId: string;
+  productId?: string | null;
+  productSlug: string;
+  productName: string;
+  variantName?: string | null;
+  imageUrl?: string | null;
+  placeholder?: string | null;
+  unitPrice: number;
+  quantity: number;
+  /** Đổi hàng: phân loại muốn nhận */
+  exchangeVariantName?: string | null;
+};
+
+export type ReturnStatusEvent = {
+  status: ReturnStatus;
+  note?: string | null;
+  actorType: OrderActorType;
+  /** Chỉ có ở trang quản trị */
+  actorName?: string | null;
+  at: string;
+};
+
+export type ReturnRequest = {
+  code: string;
+  orderCode: string;
+  type: ReturnType;
+  reason: ReturnReason;
+  description?: string | null;
+  status: ReturnStatus;
+  items: ReturnItem[];
+  images: string[];
+  bankAccount?: { bankName: string; accountNumber: string; accountHolder: string } | null;
+  /** Tiền hàng tối đa được hoàn (không gồm phí ship) */
+  maxRefund: number;
+  /** Số tiền đã hoàn (khi hoàn tất) */
+  refundAmount?: number | null;
+  pointsReturned: number;
+  pointsClawed: number;
+  restocked: boolean;
+  customer: CustomerRef;
+  history: ReturnStatusEvent[];
+  /** Khách tự huỷ được (chỉ khi đang chờ duyệt) */
+  cancellable: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ReturnableItem = {
+  orderItemId: string;
+  productId?: string | null;
+  productSlug: string;
+  productName: string;
+  variantId?: string | null;
+  variantName?: string | null;
+  imageUrl?: string | null;
+  placeholder?: string | null;
+  unitPrice: number;
+  quantity: number;
+  returnableQuantity: number;
+  /** Các phân loại của sản phẩm để đổi (rỗng nếu không có biến thể) */
+  exchangeOptions: { id: string; name: string; stock: number }[];
+};
+
+export type ReturnEligibility = {
+  enabled: boolean;
+  windowDays: number;
+  deadline?: string | null;
+  canRequest: boolean;
+  blockedReason?: string | null;
+  items: ReturnableItem[];
+  requests: ReturnRequest[];
+};
+
+export type CreateReturnPayload = {
+  type: ReturnType;
+  reason: ReturnReason;
+  description?: string;
+  items: { orderItemId: string; quantity: number; exchangeVariantId?: string | null }[];
+  images: string[];
+  bankName?: string;
+  bankAccount?: string;
+  accountHolder?: string;
+};
+
+export type UpdateReturnStatusPayload = {
+  status: ReturnStatus;
+  note?: string;
+  refundAmount?: number | null;
+  restock?: boolean;
 };
 
 // ------------------------------------------------------------------ Quản trị
@@ -291,8 +419,20 @@ export type AdminProduct = {
   isNew: boolean;
   featured: boolean;
   active: boolean;
+  optionNames: string[];
+  variants: ProductVariant[];
   createdAt: string;
   updatedAt: string;
+};
+
+export type AdminVariantPayload = {
+  /** Biến thể có sẵn (sửa); bỏ trống => thêm mới */
+  id?: string;
+  options: string[];
+  price: number;
+  originalPrice?: number | null;
+  stock: number;
+  imageUrl?: string | null;
 };
 
 export type AdminProductPayload = {
@@ -300,9 +440,13 @@ export type AdminProductPayload = {
   slug?: string;
   description?: string;
   categoryId: string;
-  price: number;
+  /** Bắt buộc khi không có biến thể (có biến thể => lấy giá thấp nhất / tổng tồn kho) */
+  price?: number | null;
   originalPrice?: number | null;
-  stock: number;
+  stock?: number | null;
+  /** Tên thuộc tính biến thể (tối đa 2) */
+  optionNames?: string[];
+  variants?: AdminVariantPayload[];
   /** Ảnh theo thứ tự hiển thị (tối đa 8), ảnh đầu tiên là ảnh chính */
   images: string[];
   placeholder?: string;

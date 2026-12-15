@@ -107,7 +107,10 @@ export function AdminOrderPrintPage() {
             {order.items.map((item, index) => (
               <tr key={`${item.productName}-${index}`} className="border-b border-slate-200">
                 <td className="py-2 align-top">{index + 1}</td>
-                <td className="py-2 align-top">{item.productName}</td>
+                <td className="py-2 align-top">
+                  {item.productName}
+                  {item.variantName && <span className="block text-xs text-slate-500">{item.variantName}</span>}
+                </td>
                 <td className="py-2 text-right align-top">{formatPrice(item.unitPrice)}</td>
                 <td className="py-2 text-right align-top">{item.quantity}</td>
                 <td className="py-2 text-right align-top">{formatPrice(item.lineTotal)}</td>
