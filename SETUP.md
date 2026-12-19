@@ -49,6 +49,7 @@ rồi chạy lại `npm run dev`.
 | `/orders`, `/orders/:code`                                          | Đơn hàng của tôi, chi tiết, huỷ đơn                                       | Backend + đăng nhập   |
 | `/account`                                                          | Hồ sơ, mật khẩu, điểm thưởng, đăng xuất thiết bị khác, sổ địa chỉ, Google | Backend + đăng nhập   |
 | `/wishlist`                                                         | Sản phẩm yêu thích                                                        | Backend + đăng nhập   |
+| `/notifications`                                                    | Thông báo (tất cả / chưa đọc, đánh dấu đã đọc)                            | Backend + đăng nhập   |
 | `/policies/shipping`, `/policies/returns`                           | Chính sách vận chuyển, đổi trả                                            |                       |
 | `/login`, `/register`, `/forgot-password`, `/reset-password?token=` | Xác thực                                                                  |                       |
 | `/admin`                                                            | Tổng quan                                                                 | Backend + quyền ADMIN |
@@ -56,6 +57,7 @@ rồi chạy lại `npm run dev`.
 | `/admin/orders/:code/print`                                         | Hoá đơn để in (mở tab mới, tự bật hộp thoại in)                           | Backend + quyền ADMIN |
 | `/admin/products`, `/admin/categories`, `/admin/users`              | Quản lý sản phẩm (tải nhiều ảnh), danh mục, phân quyền                    | Backend + quyền ADMIN |
 | `/admin/coupons`, `/admin/payments`                                 | Mã giảm giá, giao dịch chuyển khoản nhận qua SePay                        | Backend + quyền ADMIN |
+| `/admin/flash-sales`                                                | Tạo / sửa / kết thúc flash sale (khung giờ, % giảm, số suất từng sản phẩm) | Backend + quyền ADMIN |
 
 Giỏ hàng có 2 chế độ:
 
@@ -75,18 +77,19 @@ src/
 ├── layouts/              # MainLayout (header+footer), AuthLayout (2 cột), AdminLayout (sidebar)
 ├── pages/                # Trang khách hàng + pages/admin/ (trang quản trị)
 ├── components/
-│   ├── layout/           # Header, Footer, LanguageSwitcher, SearchBox (gợi ý sản phẩm khi gõ)
+│   ├── layout/           # Header, Footer, LanguageSwitcher, SearchBox (gợi ý sản phẩm khi gõ), NotificationBell
 │   ├── home/             # Các section trang chủ
 │   ├── auth/             # Thành phần trang auth, nút Google + guards.tsx (RequireAuth, RequireApi, RequireAdmin)
 │   ├── account/          # Sổ địa chỉ
 │   ├── admin/            # Biểu đồ doanh thu, ô quản lý ảnh sản phẩm
-│   ├── product/          # Gallery ảnh, nút yêu thích, hàng sản phẩm (liên quan / đã xem)
+│   ├── product/          # Gallery ảnh, nút yêu thích, hàng sản phẩm, đồng hồ / thanh suất flash sale, nút báo khi có hàng
+│   ├── notifications/    # Danh sách thông báo (dùng chung chuông và trang Thông báo)
 │   ├── review/           # Đánh giá sản phẩm, tải ảnh kèm đánh giá
 │   ├── order/            # OrderStatusTag, OrderDetailView (dùng chung khách/admin)
 │   └── ui/               # Logo, Carousel, ProductCard, ProductImage, FormField, LoadError...
 ├── contexts/             # AuthProvider, CartProvider + hook useAuth/useCart
-├── hooks/                # useAddToCart, useWishlist, useAddresses
-├── services/             # Gọi API: auth, catalog, cart, orders, account, admin, reviews, wishlist
+├── hooks/                # useAddToCart, useWishlist, useAddresses, useCountdown, useNotifications
+├── services/             # Gọi API: auth, catalog, cart, orders, account, admin, reviews, wishlist, flashSales, notifications
 ├── schemas/auth.ts       # Quy tắc validate form (zod)
 ├── lib/                  # api client, react-query, lưu phiên, format, lỗi form, google.ts, recently-viewed.ts
 ├── i18n/locales/         # vi.ts (gốc), en.ts — toàn bộ nội dung chữ
@@ -115,6 +118,14 @@ src/
   sản phẩm (`ProductVariantsField`: nhập tên nhóm + giá trị rồi bấm "Tạo biến thể").
 - **Đổi trả**: mục "Đổi trả" (`#returns`) ở trang chi tiết đơn đã giao (`src/components/returns/`); quản trị xử lý ở
   **Quản trị → Đổi trả** (menu hiện số yêu cầu chờ duyệt). Thời hạn đổi trả do backend quyết định (`RETURN_WINDOW_DAYS`).
+- **Flash sale**: khối "Flash sale" trên trang chủ (`src/components/home/FlashSale.tsx`, ẩn khi không có chương trình) đếm ngược tới
+  lúc kết thúc, hoặc tới lúc bắt đầu nếu chỉ có chương trình sắp diễn ra. Hết giờ thì tự tải lại sản phẩm và giỏ hàng để cập nhật giá.
+  Giá sale do backend tính (`price` / `originalPrice` của sản phẩm đã là giá sale), giao diện chỉ hiển thị thêm nhãn, đồng hồ và
+  thanh suất đã bán. Hết suất trong lúc thanh toán → backend báo `FLASH_SALE_CHANGED`, giỏ được tải lại với giá mới.
+- **Thông báo**: chuông trên header (`NotificationBell`) hỏi số chưa đọc mỗi 60 giây và khi quay lại tab; bấm vào thông báo thì
+  đánh dấu đã đọc rồi mở trang liên quan (đơn hàng, đổi trả, sản phẩm).
+- **Báo khi có hàng**: sản phẩm (hoặc phân loại) hết hàng thay nút mua bằng `StockAlertButton`; ở trang chi tiết vẫn chọn được
+  phân loại đã hết hàng (gạch ngang) để đăng ký. Khi có hàng lại, backend tạo thông báo trong chuông.
 
 ## Đăng nhập Google
 

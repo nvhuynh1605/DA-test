@@ -13,6 +13,7 @@ export const ROUTES = {
   order: (code: string) => `/orders/${encodeURIComponent(code)}`,
   account: '/account',
   wishlist: '/wishlist',
+  notifications: '/notifications',
   shippingPolicy: '/policies/shipping',
   returnPolicy: '/policies/returns',
   admin: '/admin',
@@ -23,6 +24,7 @@ export const ROUTES = {
   adminCoupons: '/admin/coupons',
   adminPayments: '/admin/payments',
   adminReturns: '/admin/returns',
+  adminFlashSales: '/admin/flash-sales',
   adminOrderPrint: (code: string) => `/admin/orders/${encodeURIComponent(code)}/print`,
 } as const;
 
@@ -33,6 +35,7 @@ export const productsByCategory = (slug: string) => `${ROUTES.products}?category
 export const SECTIONS = {
   categories: 'categories',
   featured: 'featured',
+  flashSale: 'flash-sale',
   deals: 'deals',
   faq: 'faq',
 } as const;

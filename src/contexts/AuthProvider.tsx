@@ -21,6 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.removeQueries({ queryKey: ['admin'] });
     queryClient.removeQueries({ queryKey: ['account'] });
     queryClient.removeQueries({ queryKey: ['wishlist'] });
+    queryClient.removeQueries({ queryKey: ['notifications'] });
   }, [queryClient]);
 
   const login = useCallback(

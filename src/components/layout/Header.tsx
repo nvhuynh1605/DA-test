@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  BellOutlined,
   CloseOutlined,
   DashboardOutlined,
   HeartOutlined,
@@ -19,6 +20,7 @@ import { cn } from '../../lib/cn';
 import { ROUTES, SECTIONS } from '../../routes';
 import { Logo } from '../ui/Logo';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { NotificationBell } from './NotificationBell';
 import { SearchBox } from './SearchBox';
 
 export function Header() {
@@ -49,6 +51,7 @@ export function Header() {
     { key: 'account', icon: <UserOutlined />, label: t('common.actions.account'), to: ROUTES.account },
     { key: 'orders', icon: <ProfileOutlined />, label: t('common.actions.orders'), to: ROUTES.orders },
     { key: 'wishlist', icon: <HeartOutlined />, label: t('wishlist.title'), to: ROUTES.wishlist },
+    { key: 'notifications', icon: <BellOutlined />, label: t('notifications.title'), to: ROUTES.notifications },
     ...(isAdmin ? [{ key: 'admin', icon: <DashboardOutlined />, label: t('common.nav.admin'), to: ROUTES.admin }] : []),
   ];
 
@@ -104,6 +107,7 @@ export function Header() {
             aria-expanded={searchOpen}
           />
           <LanguageSwitcher className="hidden sm:inline-flex" />
+          <NotificationBell />
           {cartButton}
 
           {user ? (

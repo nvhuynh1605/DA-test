@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
-import { CheckCircleFilled, ShoppingCartOutlined } from '@ant-design/icons';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
+import { CheckCircleFilled, ShoppingCartOutlined, ThunderboltFilled } from '@ant-design/icons';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Breadcrumb, Button, InputNumber, Result, Skeleton, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
 import { ProductReviews } from '../components/review/ProductReviews';
+import { FlashCountdown } from '../components/product/FlashCountdown';
+import { FlashSaleProgress } from '../components/product/FlashSaleProgress';
 import { ProductGallery } from '../components/product/ProductGallery';
 import { ProductRail } from '../components/product/ProductRail';
+import { StockAlertButton } from '../components/product/StockAlertButton';
 import { VariantPicker } from '../components/product/VariantPicker';
 import { WishlistButton } from '../components/product/WishlistButton';
 import { RatingSummary } from '../components/ui/RatingSummary';
@@ -32,6 +35,12 @@ export function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [selection, setSelection] = useState<(string | null)[]>([]);
   const [showVariantError, setShowVariantError] = useState(false);
+  const queryClient = useQueryClient();
+  // Flash sale kết thúc => giá sản phẩm (và giỏ hàng) đổi
+  const refreshPrices = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['products'] });
+    void queryClient.invalidateQueries({ queryKey: ['cart'] });
+  }, [queryClient]);
 
   const {
     data: product,
@@ -102,6 +111,10 @@ export function ProductDetailPage() {
   const discount = discountPercent(price, originalPrice);
   const outOfStock = stock <= 0;
   const maxQuantity = Math.max(1, Math.min(stock, 99));
+  const flash = product.flashSale;
+  const onFlashSale = flash != null && !flash.soldOut;
+  // Suất flash sale còn lại (dùng chung mọi phân loại); mua nhiều hơn => cả dòng tính giá thường
+  const flashLeft = flash?.quantityLimit == null ? null : Math.max(flash.quantityLimit - flash.sold, 0);
   const images = product.images?.length ? product.images : product.imageUrl ? [product.imageUrl] : [];
   // Ảnh riêng của biến thể chưa có trong bộ ảnh sản phẩm => thêm vào cuối để xem được
   const variantImages = variants.map((v) => v.imageUrl).filter((url): url is string => Boolean(url));
@@ -139,6 +152,11 @@ export function ProductDetailPage() {
           placeholder={product.placeholder}
           badges={
             <div className="absolute top-4 left-4 flex flex-col gap-1">
+              {onFlashSale && (
+                <Tag color="volcano" icon={<ThunderboltFilled />} className="m-0 text-base font-semibold">
+                  {t('flashSale.badge')}
+                </Tag>
+              )}
               {discount > 0 && (
                 <Tag color="red" className="m-0 text-base font-semibold">
                   -{discount}%
@@ -167,8 +185,20 @@ export function ProductDetailPage() {
             <span>{t('common.soldCount', { value: product.soldCount.toLocaleString(i18n.language) })}</span>
           </div>
 
-          <div className="mb-6 rounded-2xl bg-brand-50 p-5">
-            <p className="text-3xl font-bold text-brand-600">
+          {onFlashSale && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-2xl bg-gradient-to-r from-orange-500 to-red-500 px-5 py-2.5 text-white">
+              <span className="flex items-center gap-2 text-lg font-extrabold tracking-wide uppercase italic">
+                <ThunderboltFilled aria-hidden className="text-yellow-300" />
+                {t('flashSale.title')}
+              </span>
+              <span className="flex items-center gap-2 text-sm font-medium">
+                {t('flashSale.endsIn')}
+                <FlashCountdown target={flash.endsAt} onEnd={refreshPrices} />
+              </span>
+            </div>
+          )}
+          <div className={onFlashSale ? 'mb-6 rounded-b-2xl bg-orange-50 p-5' : 'mb-6 rounded-2xl bg-brand-50 p-5'}>
+            <p className={onFlashSale ? 'text-3xl font-bold text-red-600' : 'text-3xl font-bold text-brand-600'}>
               {showRange ? `${formatPrice(product.price)} – ${formatPrice(maxPrice)}` : formatPrice(price)}
             </p>
             {originalPrice && discount > 0 && !showRange && (
@@ -177,6 +207,17 @@ export function ProductDetailPage() {
                 <span className="font-medium text-red-500">
                   {t('product.youSave', { value: formatPrice(originalPrice - price) })}
                 </span>
+              </p>
+            )}
+            {onFlashSale && (
+              <div className="mt-3 max-w-xs">
+                <FlashSaleProgress sold={flash.sold} quantityLimit={flash.quantityLimit} />
+              </div>
+            )}
+            {flash?.soldOut && <p className="mt-2 mb-0 text-sm text-slate-500">{t('flashSale.soldOutNote')}</p>}
+            {onFlashSale && flashLeft != null && quantity > flashLeft && !outOfStock && (
+              <p role="status" className="mt-2 mb-0 text-sm font-medium text-orange-600">
+                {t('flashSale.quotaNote', { count: flashLeft })}
               </p>
             )}
           </div>
@@ -213,25 +254,30 @@ export function ProductDetailPage() {
           </div>
 
           <div className="mb-8 flex flex-col gap-3 sm:flex-row">
-            <Button
-              size="large"
-              icon={<ShoppingCartOutlined />}
-              disabled={outOfStock}
-              loading={pending}
-              onClick={() => void handleAdd(false)}
-              className="sm:flex-1"
-            >
-              {t('common.actions.addToCart')}
-            </Button>
-            <Button
-              type="primary"
-              size="large"
-              disabled={outOfStock}
-              onClick={() => void handleAdd(true)}
-              className="sm:flex-1"
-            >
-              {t('common.actions.buyNow')}
-            </Button>
+            {outOfStock ? (
+              // Hết hàng (cả sản phẩm hoặc phân loại đang chọn) => đăng ký nhận thông báo khi có hàng
+              <StockAlertButton
+                key={variant?.id ?? 'product'}
+                productId={product.id}
+                variantId={variant?.id}
+                onNeedVariant={hasVariants ? () => setShowVariantError(true) : undefined}
+              />
+            ) : (
+              <>
+                <Button
+                  size="large"
+                  icon={<ShoppingCartOutlined />}
+                  loading={pending}
+                  onClick={() => void handleAdd(false)}
+                  className="sm:flex-1"
+                >
+                  {t('common.actions.addToCart')}
+                </Button>
+                <Button type="primary" size="large" onClick={() => void handleAdd(true)} className="sm:flex-1">
+                  {t('common.actions.buyNow')}
+                </Button>
+              </>
+            )}
             <WishlistButton product={toSummary(product)} variant="detail" />
           </div>
 

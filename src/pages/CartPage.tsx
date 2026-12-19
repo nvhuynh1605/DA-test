@@ -1,5 +1,5 @@
-import { DeleteOutlined, ShoppingOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Empty, InputNumber, Popconfirm, Progress, Skeleton } from 'antd';
+import { DeleteOutlined, ShoppingOutlined, ThunderboltFilled } from '@ant-design/icons';
+import { Alert, App, Button, Empty, InputNumber, Popconfirm, Progress, Skeleton, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { OrderTotals } from '../components/order/OrderDetailView';
@@ -155,9 +155,25 @@ function CartRow({ item }: { item: CartLine }) {
               {t('product.variant')}: <span className="font-medium">{variant.name}</span>
             </p>
           )}
-          <p className="text-sm text-slate-500">
-            {t('cart.unitPrice')}: {formatPrice(item.unitPrice ?? product.price)}
+          <p className="flex flex-wrap items-center gap-x-1.5 text-sm text-slate-500">
+            {t('cart.unitPrice')}:{' '}
+            {item.flashSale ? (
+              <>
+                <span className="font-medium text-red-600">{formatPrice(item.unitPrice)}</span>
+                {item.regularPrice != null && item.regularPrice > item.unitPrice && (
+                  <span className="line-through">{formatPrice(item.regularPrice)}</span>
+                )}
+                <Tag color="volcano" icon={<ThunderboltFilled />} className="m-0">
+                  {t('flashSale.badge')}
+                </Tag>
+              </>
+            ) : (
+              formatPrice(item.unitPrice ?? product.price)
+            )}
           </p>
+          {item.flashSale === false && item.available && product.flashSale && (
+            <p className="text-xs text-orange-600">{t('flashSale.cartRegular')}</p>
+          )}
           {!item.available && <p className="text-sm font-medium text-red-500">{t('cart.unavailable')}</p>}
           {item.stock !== undefined && item.stock <= 10 && item.stock > 0 && (
             <p className="text-xs text-amber-600">{t('cart.stockLeft', { count: item.stock })}</p>

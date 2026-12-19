@@ -54,6 +54,10 @@ export const router = createBrowserRouter([
           path: ROUTES.wishlist,
           lazy: async () => ({ Component: (await import('./pages/WishlistPage')).WishlistPage }),
         },
+        {
+          path: ROUTES.notifications,
+          lazy: async () => ({ Component: (await import('./pages/NotificationsPage')).NotificationsPage }),
+        },
       ]),
       {
         path: '/policies/:topic',
@@ -130,6 +134,12 @@ export const router = createBrowserRouter([
               {
                 path: 'payments',
                 lazy: async () => ({ Component: (await import('./pages/admin/AdminPaymentsPage')).AdminPaymentsPage }),
+              },
+              {
+                path: 'flash-sales',
+                lazy: async () => ({
+                  Component: (await import('./pages/admin/AdminFlashSalesPage')).AdminFlashSalesPage,
+                }),
               },
               {
                 path: 'returns',

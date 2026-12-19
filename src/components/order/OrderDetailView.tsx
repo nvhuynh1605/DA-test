@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { ClockCircleOutlined, CopyOutlined, GiftOutlined, StarOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Descriptions, QRCode, Steps, Timeline, type DescriptionsProps } from 'antd';
+import { ClockCircleOutlined, CopyOutlined, GiftOutlined, StarOutlined, ThunderboltFilled } from '@ant-design/icons';
+import { Alert, App, Button, Descriptions, QRCode, Steps, Tag, Timeline, type DescriptionsProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { formatDateTime, formatPrice } from '../../lib/format';
@@ -118,8 +118,13 @@ export function OrderDetailView({
                   {t('product.variant')}: {item.variantName}
                 </p>
               )}
-              <p className="text-sm text-slate-500">
+              <p className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
                 {formatPrice(item.unitPrice)} × {item.quantity}
+                {item.flashSale && (
+                  <Tag color="volcano" icon={<ThunderboltFilled />} className="m-0">
+                    {t('flashSale.badge')}
+                  </Tag>
+                )}
               </p>
             </div>
             <div className="flex flex-col items-end gap-1">

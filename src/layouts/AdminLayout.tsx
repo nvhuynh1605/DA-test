@@ -10,6 +10,7 @@ import {
   ShoppingOutlined,
   TagsOutlined,
   TeamOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar, Badge, Button, Drawer, Menu, type MenuProps } from 'antd';
@@ -41,6 +42,7 @@ export function AdminLayout() {
     { key: ROUTES.adminProducts, icon: <AppstoreOutlined />, label: t('admin.menu.products') },
     { key: ROUTES.adminCategories, icon: <TagsOutlined />, label: t('admin.menu.categories') },
     { key: ROUTES.adminCoupons, icon: <GiftOutlined />, label: t('admin.menu.coupons') },
+    { key: ROUTES.adminFlashSales, icon: <ThunderboltOutlined />, label: t('admin.menu.flashSales') },
     {
       key: ROUTES.adminReturns,
       icon: <RollbackOutlined />,

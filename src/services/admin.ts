@@ -5,11 +5,15 @@ import type {
   AdminCategoryPayload,
   AdminCoupon,
   AdminCouponPayload,
+  AdminFlashSale,
+  AdminFlashSaleSummary,
   AdminProduct,
   AdminProductPayload,
   AdminProductSearchParams,
   AdminStats,
   AdminUser,
+  FlashSalePayload,
+  FlashSaleStatus,
   Order,
   OrderStatus,
   OrderSummary,
@@ -72,6 +76,16 @@ export const adminService = {
   updateCoupon: (id: string, payload: AdminCouponPayload) =>
     apiSend<AdminCoupon>('PUT', `/admin/coupons/${id}`, payload),
   deleteCoupon: (id: string) => apiSend<void>('DELETE', `/admin/coupons/${id}`),
+
+  flashSales: (params: { status?: FlashSaleStatus; page?: number; size?: number }) =>
+    apiRequest<Page<AdminFlashSaleSummary>>(`/admin/flash-sales${toQueryString(params)}`),
+  flashSale: (id: string) => apiRequest<AdminFlashSale>(`/admin/flash-sales/${id}`),
+  createFlashSale: (payload: FlashSalePayload) => apiSend<AdminFlashSale>('POST', '/admin/flash-sales', payload),
+  updateFlashSale: (id: string, payload: FlashSalePayload) =>
+    apiSend<AdminFlashSale>('PUT', `/admin/flash-sales/${id}`, payload),
+  /** Kết thúc sớm flash sale đang diễn ra */
+  endFlashSale: (id: string) => apiSend<AdminFlashSale>('POST', `/admin/flash-sales/${id}/end`),
+  deleteFlashSale: (id: string) => apiSend<void>('DELETE', `/admin/flash-sales/${id}`),
 
   payments: (params: { result?: PaymentResult; page?: number; size?: number }) =>
     apiRequest<Page<PaymentTransaction>>(`/admin/payments${toQueryString(params)}`),

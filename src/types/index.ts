@@ -34,6 +34,47 @@ export type Product = {
   isNew?: boolean;
   /** Có biến thể (màu, size...) => phải chọn phân loại ở trang chi tiết trước khi thêm vào giỏ */
   hasVariants?: boolean;
+  /** Flash sale đang diễn ra — `price` đã là giá flash sale (trừ khi hết suất) */
+  flashSale?: FlashSaleInfo | null;
+};
+
+/** Flash sale đang áp dụng cho 1 sản phẩm */
+export type FlashSaleInfo = {
+  discountPercent: number;
+  endsAt: string;
+  /** Tổng số suất (mọi phân loại); null = không giới hạn */
+  quantityLimit?: number | null;
+  sold: number;
+  /** Hết suất => sản phẩm bán giá thường */
+  soldOut: boolean;
+};
+
+export type FlashSaleStatus = 'UPCOMING' | 'ACTIVE' | 'ENDED';
+
+export type FlashSaleItem = {
+  /** Đang diễn ra: giá đã giảm (trừ khi hết suất); sắp diễn ra: giá thường */
+  product: Product;
+  discountPercent: number;
+  /** Giá flash sale (sản phẩm có phân loại: từ giá này) */
+  salePrice: number;
+  quantityLimit?: number | null;
+  sold: number;
+};
+
+export type FlashSale = {
+  id: string;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  status: FlashSaleStatus;
+  items: FlashSaleItem[];
+};
+
+export type CurrentFlashSales = {
+  /** Đang diễn ra, sắp kết thúc trước */
+  active: FlashSale[];
+  /** Sắp diễn ra gần nhất */
+  upcoming: FlashSale | null;
 };
 
 /** Một biến thể sản phẩm với giá + tồn kho riêng */
@@ -143,8 +184,12 @@ export type CartLine = {
   /** Biến thể đã chọn (null nếu sản phẩm không có biến thể) */
   variant?: CartVariant | null;
   quantity: number;
-  /** Đơn giá hiện tại (giá biến thể nếu có) */
+  /** Đơn giá sẽ trả (giá biến thể nếu có; giá flash sale nếu `flashSale`) */
   unitPrice: number;
+  /** Đơn giá thường — để gạch ngang khi được giá flash sale (chỉ có khi giỏ hàng lưu trên server) */
+  regularPrice?: number;
+  /** Dòng được tính giá flash sale (còn đủ suất cho cả dòng) */
+  flashSale?: boolean;
   /** Tồn kho hiện tại (chỉ có khi giỏ hàng lưu trên server) */
   stock?: number;
   /** false: sản phẩm ngừng bán / không đủ hàng => không thanh toán được */
@@ -177,6 +222,8 @@ export type OrderItem = {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  /** Mua với giá flash sale */
+  flashSale?: boolean;
 };
 
 export type CustomerRef = { id: string; fullName: string; email: string };
@@ -553,6 +600,64 @@ export type AdminCouponPayload = {
   startsAt?: string | null;
   expiresAt?: string | null;
   active: boolean;
+};
+
+export type AdminFlashSaleSummary = {
+  id: string;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  status: FlashSaleStatus;
+  itemCount: number;
+  sold: number;
+};
+
+export type AdminFlashSaleItem = {
+  productId: string;
+  slug: string;
+  name: string;
+  imageUrl?: string | null;
+  placeholder: string;
+  /** Giá thường (sản phẩm có phân loại: phân loại rẻ nhất) */
+  price: number;
+  salePrice: number;
+  stock: number;
+  hasVariants: boolean;
+  active: boolean;
+  discountPercent: number;
+  quantityLimit?: number | null;
+  sold: number;
+};
+
+export type AdminFlashSale = Omit<AdminFlashSaleSummary, 'itemCount' | 'sold'> & { items: AdminFlashSaleItem[] };
+
+export type FlashSalePayload = {
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  items: { productId: string; discountPercent: number; quantityLimit?: number | null }[];
+};
+
+// ------------------------------------------------------------------ Thông báo
+
+export type NotificationType = 'ORDER' | 'RETURN' | 'STOCK';
+
+export type AppNotification = {
+  id: string;
+  type: NotificationType;
+  title: string;
+  body?: string | null;
+  /** Đường dẫn trong ứng dụng, vd: /orders/DAT261215ABCDEF */
+  link?: string | null;
+  read: boolean;
+  createdAt: string;
+};
+
+/** Đăng ký "Báo khi có hàng" của tôi cho 1 sản phẩm */
+export type StockAlertStatus = {
+  /** Đã đăng ký cho cả sản phẩm (sản phẩm không có phân loại) */
+  product: boolean;
+  variantIds: string[];
 };
 
 // ------------------------------------------------------------------ Đánh giá

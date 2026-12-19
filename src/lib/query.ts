@@ -20,6 +20,8 @@ export const queryClient = new QueryClient({
 export const queryKeys = {
   categories: ['categories'] as const,
   featured: ['products', 'featured'] as const,
+  /** Nằm dưới 'products' => đổi giá (flash sale bắt đầu / kết thúc) làm mới cùng sản phẩm */
+  flashSales: ['products', 'flash-sales'] as const,
   products: (params: object) => ['products', 'list', params] as const,
   product: (slug: string) => ['products', 'detail', slug] as const,
   reviews: (slug: string, page: number) => ['products', 'reviews', slug, page] as const,
@@ -37,5 +39,8 @@ export const queryKeys = {
   wishlistIds: (userId: string) => ['wishlist', 'ids', userId] as const,
   related: (slug: string) => ['products', 'related', slug] as const,
   productsBySlugs: (slugs: string[]) => ['products', 'by-slugs', slugs] as const,
+  /** Thông báo của người dùng đang đăng nhập */
+  notifications: (userId: string) => ['notifications', userId] as const,
+  stockAlerts: (productId: string, userId: string) => ['notifications', 'stock', productId, userId] as const,
   admin: ['admin'] as const,
 };

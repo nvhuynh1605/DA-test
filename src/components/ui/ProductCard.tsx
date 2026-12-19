@@ -1,5 +1,6 @@
-import { ShoppingCartOutlined } from '@ant-design/icons';
+import { ShoppingCartOutlined, ThunderboltFilled } from '@ant-design/icons';
 import { Button, Tag } from 'antd';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { useAddToCart } from '../../hooks/useAddToCart';
@@ -10,12 +11,14 @@ import type { Product } from '../../types';
 import { WishlistButton } from '../product/WishlistButton';
 import { RatingSummary } from './RatingSummary';
 
-export function ProductCard({ product }: { product: Product }) {
+/** @param footer nội dung thêm ở cuối thẻ (vd: thanh "đã bán" của flash sale) */
+export function ProductCard({ product, footer }: { product: Product; footer?: ReactNode }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { add, pending } = useAddToCart();
   const discount = discountPercent(product.price, product.originalPrice);
   const detailUrl = ROUTES.product(product.slug);
+  const onFlashSale = product.flashSale != null && !product.flashSale.soldOut;
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white transition hover:-translate-y-1 hover:shadow-xl hover:shadow-brand-100">
@@ -39,6 +42,11 @@ export function ProductCard({ product }: { product: Product }) {
         )}
 
         <div className="absolute top-3 left-3 flex flex-col gap-1">
+          {onFlashSale && (
+            <Tag color="volcano" icon={<ThunderboltFilled />} className="m-0 font-semibold">
+              {t('flashSale.badge')}
+            </Tag>
+          )}
           {discount > 0 && (
             <Tag color="red" className="m-0 font-semibold">
               -{discount}%
@@ -90,6 +98,7 @@ export function ProductCard({ product }: { product: Product }) {
             aria-label={`${product.hasVariants ? t('product.chooseOptions') : t('common.actions.addToCart')}: ${product.name}`}
           />
         </div>
+        {footer && <div className="mt-3">{footer}</div>}
       </div>
     </article>
   );
