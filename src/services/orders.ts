@@ -3,8 +3,13 @@ import type { Order, OrderSummary, Page, PlaceOrderPayload, Quote } from '../typ
 
 export const orderService = {
   /** Xem trước tổng tiền (phí ship, mã giảm giá, điểm thưởng) */
-  quote: (couponCode?: string, usePoints = false) =>
-    apiSend<Quote>('POST', '/orders/quote', { couponCode: couponCode || null, usePoints }),
+  /** provinceCode: tỉnh/thành nhận hàng để tính phí ship (bỏ trống => shippingPending) */
+  quote: (couponCode?: string, usePoints = false, provinceCode?: number) =>
+    apiSend<Quote>('POST', '/orders/quote', {
+      couponCode: couponCode || null,
+      usePoints,
+      provinceCode: provinceCode ?? null,
+    }),
 
   place: (payload: PlaceOrderPayload) => apiSend<Order>('POST', '/orders', payload),
 

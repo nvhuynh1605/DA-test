@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EnvironmentOutlined, TagOutlined } from '@ant-design/icons';
+import { EnvironmentOutlined, TagOutlined, WalletOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, App, Button, Checkbox, Form, Input, Radio, Skeleton } from 'antd';
@@ -8,7 +8,9 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { z } from 'zod';
+import { AddressLocationFields } from '../components/account/AddressLocationFields';
 import { OrderTotals } from '../components/order/OrderDetailView';
+import { VoucherPicker } from '../components/voucher/VoucherPicker';
 import { FormField } from '../components/ui/FormField';
 import { PageContainer } from '../components/ui/PageContainer';
 import { ProductImage } from '../components/ui/ProductImage';
@@ -18,7 +20,7 @@ import { useAddresses } from '../hooks/useAddresses';
 import { applyFieldErrors, getErrorMessage } from '../lib/errors';
 import { formatPrice } from '../lib/format';
 import { ROUTES } from '../routes';
-import { createAddressFields, MAX_ADDRESSES, sameAddress } from '../schemas/address';
+import { createAddressFields, isLegacyAddress, MAX_ADDRESSES, sameAddress } from '../schemas/address';
 import { orderService } from '../services/orders';
 import type { Address, PaymentMethod } from '../types';
 
@@ -47,29 +49,6 @@ export function CheckoutPage() {
   const [coupon, setCoupon] = useState<string | undefined>();
   const [usePoints, setUsePoints] = useState(false);
 
-  const quoteQuery = useQuery({
-    queryKey: ['cart', 'quote', items, coupon, usePoints],
-    queryFn: () => orderService.quote(coupon, usePoints),
-    placeholderData: (previous) => previous, // giữ số cũ trong lúc tính lại => không nhấp nháy
-    enabled: items.length > 0,
-    retry: false,
-  });
-
-  const applyCoupon = async () => {
-    const code = couponInput.trim().toUpperCase();
-    if (!code) return;
-    try {
-      await queryClient.fetchQuery({
-        queryKey: ['cart', 'quote', items, code, usePoints],
-        queryFn: () => orderService.quote(code, usePoints),
-      });
-      setCoupon(code);
-      void message.success(t('checkout.couponApplied', { code }));
-    } catch (error) {
-      void message.error(getErrorMessage(error, t));
-    }
-  };
-
   const {
     control,
     handleSubmit,
@@ -82,7 +61,7 @@ export function CheckoutPage() {
     defaultValues: {
       recipientName: user?.fullName ?? '',
       phone: user?.phone ?? '',
-      address: '',
+      street: '',
       note: '',
       paymentMethod: 'COD',
       saveAddress: false,
@@ -91,16 +70,56 @@ export function CheckoutPage() {
 
   // Sổ địa chỉ: chọn địa chỉ đã lưu để điền nhanh; lần đầu tự điền địa chỉ mặc định
   const { data: addresses = [] } = useAddresses();
-  const [recipientName, phone, address] = useWatch({ control, name: ['recipientName', 'phone', 'address'] });
-  const selectedAddress = addresses.find((a) => sameAddress(a, { recipientName, phone, address }));
+  const [recipientName, phone, provinceCode, wardCode, street] = useWatch({
+    control,
+    name: ['recipientName', 'phone', 'provinceCode', 'wardCode', 'street'],
+  });
+  const selectedAddress = addresses.find((a) =>
+    sameAddress(a, { recipientName, phone, provinceCode, wardCode, street }),
+  );
+  // Chọn địa chỉ cũ (chưa có tỉnh/xã theo địa giới mới) => nhắc chọn lại cho tới khi chọn xong
+  const [legacyAddress, setLegacyAddress] = useState<Address | null>(null);
+  const showLegacyHint = legacyAddress != null && (provinceCode == null || wardCode == null);
+
+  // Phí ship tính theo tỉnh/thành nhận hàng => tính lại mỗi khi đổi tỉnh
+  const quoteQuery = useQuery({
+    queryKey: ['cart', 'quote', items, coupon, usePoints, provinceCode],
+    queryFn: () => orderService.quote(coupon, usePoints, provinceCode),
+    placeholderData: (previous) => previous, // giữ số cũ trong lúc tính lại => không nhấp nháy
+    enabled: items.length > 0,
+    retry: false,
+  });
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  /** Áp mã đang gõ, hoặc mã chọn từ ví voucher */
+  const applyCoupon = async (picked?: string) => {
+    const code = (picked ?? couponInput).trim().toUpperCase();
+    if (!code) return;
+    try {
+      await queryClient.fetchQuery({
+        queryKey: ['cart', 'quote', items, code, usePoints, provinceCode],
+        queryFn: () => orderService.quote(code, usePoints, provinceCode),
+      });
+      setCoupon(code);
+      setPickerOpen(false);
+      void message.success(t('checkout.couponApplied', { code }));
+    } catch (error) {
+      void message.error(getErrorMessage(error, t));
+    }
+  };
   // Chỉ hỏi "lưu vào sổ địa chỉ" khi đang nhập địa chỉ mới và sổ còn chỗ
   const canSaveAddress = !selectedAddress && addresses.length < MAX_ADDRESSES;
 
   const fillAddress = (saved: Address) => {
     const options = { shouldDirty: true, shouldValidate: true };
+    const legacy = isLegacyAddress(saved);
     setValue('recipientName', saved.recipientName, options);
     setValue('phone', saved.phone, options);
-    setValue('address', saved.address, options);
+    // Địa chỉ cũ: giữ chữ khách đã gõ làm "số nhà, tên đường" để sửa lại, tỉnh/xã chọn lại từ đầu
+    setValue('provinceCode', saved.provinceCode ?? undefined, { shouldDirty: true });
+    setValue('wardCode', saved.wardCode ?? undefined, { shouldDirty: true });
+    setValue('street', saved.street ?? saved.address.slice(0, 200), options);
+    setLegacyAddress(legacy ? saved : null);
   };
 
   const prefilled = useRef(false);
@@ -108,11 +127,14 @@ export function CheckoutPage() {
     if (prefilled.current || addresses.length === 0) return;
     prefilled.current = true;
     // Không ghi đè khi khách đã tự gõ địa chỉ trước khi sổ địa chỉ tải xong
-    if (getValues('address').trim()) return;
+    if (getValues('street').trim() || getValues('provinceCode') != null) return;
     const saved = addresses.find((a) => a.isDefault) ?? addresses[0];
     setValue('recipientName', saved.recipientName);
     setValue('phone', saved.phone);
-    setValue('address', saved.address);
+    if (saved.provinceCode != null) setValue('provinceCode', saved.provinceCode);
+    if (saved.wardCode != null) setValue('wardCode', saved.wardCode);
+    setValue('street', saved.street ?? saved.address.slice(0, 200));
+    if (isLegacyAddress(saved)) setLegacyAddress(saved);
   }, [addresses, getValues, setValue]);
 
   const placeOrder = useMutation({ mutationFn: orderService.place });
@@ -128,7 +150,9 @@ export function CheckoutPage() {
       if (usePoints) void queryClient.invalidateQueries({ queryKey: ['account', 'points'] });
       navigate(ROUTES.order(order.code), { replace: true, state: { justPlaced: true } });
     } catch (error) {
-      if (!applyFieldErrors(error, setError, ['recipientName', 'phone', 'address', 'note'])) {
+      if (
+        !applyFieldErrors(error, setError, ['recipientName', 'phone', 'provinceCode', 'wardCode', 'street', 'note'])
+      ) {
         void message.error(getErrorMessage(error, t));
       }
       void refresh(); // vd: hết hàng => cập nhật lại giỏ
@@ -163,7 +187,7 @@ export function CheckoutPage() {
               <fieldset className="mb-5">
                 <legend className="mb-2 text-sm font-medium text-slate-700">{t('checkout.savedAddresses')}</legend>
                 <Radio.Group
-                  value={selectedAddress?.id ?? null}
+                  value={selectedAddress?.id ?? (showLegacyHint ? legacyAddress.id : null)}
                   onChange={(e) => {
                     const saved = addresses.find((a) => a.id === e.target.value);
                     if (saved) fillAddress(saved);
@@ -223,16 +247,15 @@ export function CheckoutPage() {
                   )}
                 </FormField>
               </div>
-              <FormField control={control} name="address" label={t('checkout.address')}>
-                {(field) => (
-                  <Input.TextArea
-                    {...field}
-                    rows={2}
-                    autoComplete="street-address"
-                    placeholder={t('checkout.addressPlaceholder')}
-                  />
-                )}
-              </FormField>
+              {showLegacyHint && (
+                <Alert
+                  type="warning"
+                  showIcon
+                  className="mb-4"
+                  title={t('checkout.legacyAddress', { address: legacyAddress.address })}
+                />
+              )}
+              <AddressLocationFields control={control} setValue={setValue} size="large" />
               <FormField control={control} name="note" label={t('checkout.note')}>
                 {(field) => (
                   <Input {...field} size="large" maxLength={500} placeholder={t('checkout.notePlaceholder')} />
@@ -339,6 +362,22 @@ export function CheckoutPage() {
                 <Button onClick={() => void applyCoupon()}>{t('common.actions.apply')}</Button>
               </div>
             )}
+            <Button
+              type="link"
+              size="small"
+              icon={<WalletOutlined />}
+              className="mt-1 px-0"
+              onClick={() => setPickerOpen(true)}
+            >
+              {t('vouchers.pickFromWallet')}
+            </Button>
+            <VoucherPicker
+              open={pickerOpen}
+              subtotal={quote?.subtotal ?? 0}
+              current={coupon}
+              onPick={(code) => void applyCoupon(code)}
+              onClose={() => setPickerOpen(false)}
+            />
           </div>
 
           {quote && quote.pointsRedeemable > 0 && (
@@ -359,7 +398,9 @@ export function CheckoutPage() {
           {quote ? (
             <OrderTotals
               subtotal={quote.subtotal}
-              shippingFee={quote.shippingFee}
+              shippingFee={quote.shippingPending ? null : quote.shippingFee}
+              shippingPendingLabel={t('checkout.shippingPending')}
+              shippingHint={quote.shippingZone ? t(`checkout.zone.${quote.shippingZone}`) : undefined}
               discount={quote.discount}
               total={quote.total}
               couponCode={quote.couponCode}

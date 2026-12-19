@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
+import { ProductQa } from '../components/qa/ProductQa';
 import { ProductReviews } from '../components/review/ProductReviews';
 import { FlashCountdown } from '../components/product/FlashCountdown';
 import { FlashSaleProgress } from '../components/product/FlashSaleProgress';
@@ -296,8 +297,9 @@ export function ProductDetailPage() {
         </div>
       </div>
 
-      {/* Đánh giá cần backend (dữ liệu mock không có) */}
+      {/* Đánh giá, hỏi đáp cần backend (dữ liệu mock không có) */}
       {API_URL && <ProductReviews slug={product.slug} />}
+      {API_URL && <ProductQa slug={product.slug} />}
 
       <RelatedProducts slug={product.slug} />
       <RecentlyViewed slugs={recentSlugs} />

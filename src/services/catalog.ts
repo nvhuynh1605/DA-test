@@ -10,11 +10,10 @@
  */
 import { categories as mockCategories, featuredProducts as mockProducts } from '../data/mock';
 import { API_URL, apiRequest, delay, toQueryString } from '../lib/api';
+import { foldVietnamese } from '../lib/format';
 import type { Category, Page, Product, ProductDetail, ProductSearchParams } from '../types';
 
-/** Bỏ dấu + chữ thường để tìm "ao thun" ra "Áo thun" (giống backend) */
-const normalize = (value: string) =>
-  value.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+const normalize = foldVietnamese;
 
 function mockSearch({ category, q, sort = 'newest', minPrice, maxPrice, page = 1, size = 12 }: ProductSearchParams) {
   const categoryId = mockCategories.find((c) => c.slug === category)?.id;

@@ -1,6 +1,11 @@
 const vndFormatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
 
 /** 199000 => "199.000 ₫" */
+/** Bỏ dấu + chữ thường để tìm "ao thun" ra "Áo thun", "ben thanh" ra "Bến Thành" (giống backend) */
+export function foldVietnamese(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim();
+}
+
 export function formatPrice(value: number) {
   return vndFormatter.format(value);
 }

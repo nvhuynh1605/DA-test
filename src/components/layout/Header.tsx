@@ -10,6 +10,7 @@ import {
   SearchOutlined,
   ShoppingCartOutlined,
   UserOutlined,
+  WalletOutlined,
 } from '@ant-design/icons';
 import { Avatar, Badge, Button, Drawer, Dropdown, type MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +44,7 @@ export function Header() {
   const navItems = [
     { label: t('common.nav.categories'), to: `/#${SECTIONS.categories}` },
     { label: t('common.nav.products'), to: ROUTES.products },
-    { label: t('common.nav.deals'), to: `/#${SECTIONS.deals}` },
+    { label: t('common.nav.deals'), to: ROUTES.vouchers },
     { label: t('common.nav.faq'), to: `/#${SECTIONS.faq}` },
   ];
 
@@ -52,6 +53,7 @@ export function Header() {
     { key: 'orders', icon: <ProfileOutlined />, label: t('common.actions.orders'), to: ROUTES.orders },
     { key: 'wishlist', icon: <HeartOutlined />, label: t('wishlist.title'), to: ROUTES.wishlist },
     { key: 'notifications', icon: <BellOutlined />, label: t('notifications.title'), to: ROUTES.notifications },
+    { key: 'vouchers', icon: <WalletOutlined />, label: t('vouchers.walletMenu'), to: `${ROUTES.vouchers}?tab=wallet` },
     ...(isAdmin ? [{ key: 'admin', icon: <DashboardOutlined />, label: t('common.nav.admin'), to: ROUTES.admin }] : []),
   ];
 

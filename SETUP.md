@@ -39,25 +39,27 @@ rồi chạy lại `npm run dev`.
 
 ## Các trang
 
-| Đường dẫn                                                           | Trang                                                                     | Yêu cầu               |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------- |
-| `/`                                                                 | Trang chủ                                                                 |                       |
-| `/products`                                                         | Danh sách, lọc danh mục, tìm kiếm, sắp xếp, phân trang (giữ trên URL)     |                       |
-| `/products/:slug`                                                   | Chi tiết, yêu thích, sản phẩm liên quan, đã xem gần đây, đánh giá kèm ảnh |                       |
-| `/cart`                                                             | Giỏ hàng                                                                  |                       |
-| `/checkout`                                                         | Thanh toán (địa chỉ, COD/chuyển khoản, mã giảm giá, dùng điểm thưởng)     | Backend + đăng nhập   |
-| `/orders`, `/orders/:code`                                          | Đơn hàng của tôi, chi tiết, huỷ đơn                                       | Backend + đăng nhập   |
-| `/account`                                                          | Hồ sơ, mật khẩu, điểm thưởng, đăng xuất thiết bị khác, sổ địa chỉ, Google | Backend + đăng nhập   |
-| `/wishlist`                                                         | Sản phẩm yêu thích                                                        | Backend + đăng nhập   |
-| `/notifications`                                                    | Thông báo (tất cả / chưa đọc, đánh dấu đã đọc)                            | Backend + đăng nhập   |
-| `/policies/shipping`, `/policies/returns`                           | Chính sách vận chuyển, đổi trả                                            |                       |
-| `/login`, `/register`, `/forgot-password`, `/reset-password?token=` | Xác thực                                                                  |                       |
-| `/admin`                                                            | Tổng quan                                                                 | Backend + quyền ADMIN |
-| `/admin/orders`                                                     | Quản lý đơn, đổi trạng thái, xuất Excel, in hoá đơn                       | Backend + quyền ADMIN |
-| `/admin/orders/:code/print`                                         | Hoá đơn để in (mở tab mới, tự bật hộp thoại in)                           | Backend + quyền ADMIN |
-| `/admin/products`, `/admin/categories`, `/admin/users`              | Quản lý sản phẩm (tải nhiều ảnh), danh mục, phân quyền                    | Backend + quyền ADMIN |
-| `/admin/coupons`, `/admin/payments`                                 | Mã giảm giá, giao dịch chuyển khoản nhận qua SePay                        | Backend + quyền ADMIN |
+| Đường dẫn                                                           | Trang                                                                      | Yêu cầu               |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------- |
+| `/`                                                                 | Trang chủ                                                                  |                       |
+| `/products`                                                         | Danh sách, lọc danh mục, tìm kiếm, sắp xếp, phân trang (giữ trên URL)      |                       |
+| `/products/:slug`                                                   | Chi tiết, yêu thích, sản phẩm liên quan, đã xem gần đây, đánh giá kèm ảnh  |                       |
+| `/cart`                                                             | Giỏ hàng                                                                   |                       |
+| `/vouchers`, `/vouchers?tab=wallet`                                 | Mã giảm giá đang có (lưu vào ví), ví voucher của tôi                       | Ví: đăng nhập         |
+| `/checkout`                                                         | Thanh toán (địa chỉ, COD/chuyển khoản, mã giảm giá, dùng điểm thưởng)      | Backend + đăng nhập   |
+| `/orders`, `/orders/:code`                                          | Đơn hàng của tôi, chi tiết, huỷ đơn                                        | Backend + đăng nhập   |
+| `/account`                                                          | Hồ sơ, mật khẩu, hạng thành viên, điểm thưởng, sổ địa chỉ, Google          | Backend + đăng nhập   |
+| `/wishlist`                                                         | Sản phẩm yêu thích                                                         | Backend + đăng nhập   |
+| `/notifications`                                                    | Thông báo (tất cả / chưa đọc, đánh dấu đã đọc)                             | Backend + đăng nhập   |
+| `/policies/shipping`, `/policies/returns`                           | Chính sách vận chuyển, đổi trả                                             |                       |
+| `/login`, `/register`, `/forgot-password`, `/reset-password?token=` | Xác thực                                                                   |                       |
+| `/admin`                                                            | Tổng quan                                                                  | Backend + quyền ADMIN |
+| `/admin/orders`                                                     | Quản lý đơn, đổi trạng thái, xuất Excel, in hoá đơn                        | Backend + quyền ADMIN |
+| `/admin/orders/:code/print`                                         | Hoá đơn để in (mở tab mới, tự bật hộp thoại in)                            | Backend + quyền ADMIN |
+| `/admin/products`, `/admin/categories`, `/admin/users`              | Quản lý sản phẩm (tải nhiều ảnh), danh mục, phân quyền                     | Backend + quyền ADMIN |
+| `/admin/coupons`, `/admin/payments`                                 | Mã giảm giá, giao dịch chuyển khoản nhận qua SePay                         | Backend + quyền ADMIN |
 | `/admin/flash-sales`                                                | Tạo / sửa / kết thúc flash sale (khung giờ, % giảm, số suất từng sản phẩm) | Backend + quyền ADMIN |
+| `/admin/questions`                                                  | Trả lời / sửa / xoá câu hỏi về sản phẩm                                    | Backend + quyền ADMIN |
 
 Giỏ hàng có 2 chế độ:
 
@@ -85,6 +87,8 @@ src/
 │   ├── product/          # Gallery ảnh, nút yêu thích, hàng sản phẩm, đồng hồ / thanh suất flash sale, nút báo khi có hàng
 │   ├── notifications/    # Danh sách thông báo (dùng chung chuông và trang Thông báo)
 │   ├── review/           # Đánh giá sản phẩm, tải ảnh kèm đánh giá
+│   ├── qa/               # Hỏi đáp sản phẩm (ProductQa)
+│   ├── voucher/          # Thẻ voucher, chọn voucher khi thanh toán, nhãn hạng thành viên
 │   ├── order/            # OrderStatusTag, OrderDetailView (dùng chung khách/admin)
 │   └── ui/               # Logo, Carousel, ProductCard, ProductImage, FormField, LoadError...
 ├── contexts/             # AuthProvider, CartProvider + hook useAuth/useCart
@@ -118,12 +122,23 @@ src/
   sản phẩm (`ProductVariantsField`: nhập tên nhóm + giá trị rồi bấm "Tạo biến thể").
 - **Đổi trả**: mục "Đổi trả" (`#returns`) ở trang chi tiết đơn đã giao (`src/components/returns/`); quản trị xử lý ở
   **Quản trị → Đổi trả** (menu hiện số yêu cầu chờ duyệt). Thời hạn đổi trả do backend quyết định (`RETURN_WINDOW_DAYS`).
+- **Địa chỉ giao hàng**: chọn tỉnh/thành → phường/xã theo danh mục hành chính mới (`AddressLocationFields`, dữ liệu lấy từ
+  `GET /locations/...` và giữ trong cache cả ngày; gõ không dấu vẫn tìm được) + ô số nhà, tên đường. Trang thanh toán gửi tỉnh/thành
+  khi tính tiền nên phí ship cập nhật ngay khi đổi tỉnh (kèm nhãn Nội tỉnh / Nội miền / Liên miền). Địa chỉ cũ trong sổ (chưa có
+  tỉnh/xã) có nhãn "Cần cập nhật" và phải chọn lại tỉnh/xã trước khi đặt hàng.
+- **Ví voucher & hạng thành viên**: trang `/vouchers` (menu "Khuyến mãi") cho lưu mã vào ví (`useSaveVoucher`, chưa đăng
+  nhập thì chuyển sang trang đăng nhập); tab "Ví của tôi" ghi rõ lý do mã chưa dùng được (`voucher-state.ts`). Ở trang thanh toán,
+  "Chọn từ ví voucher" (`VoucherPicker`) đưa mã dùng được lên đầu, mã chưa đủ đơn tối thiểu báo "Mua thêm …". Hạng thành viên
+  (`MemberTierCard` ở trang tài khoản) lấy từ `GET /account/tier`; quản trị đặt hạng tối thiểu và "cho lưu vào ví" ở form mã giảm giá.
 - **Flash sale**: khối "Flash sale" trên trang chủ (`src/components/home/FlashSale.tsx`, ẩn khi không có chương trình) đếm ngược tới
   lúc kết thúc, hoặc tới lúc bắt đầu nếu chỉ có chương trình sắp diễn ra. Hết giờ thì tự tải lại sản phẩm và giỏ hàng để cập nhật giá.
   Giá sale do backend tính (`price` / `originalPrice` của sản phẩm đã là giá sale), giao diện chỉ hiển thị thêm nhãn, đồng hồ và
   thanh suất đã bán. Hết suất trong lúc thanh toán → backend báo `FLASH_SALE_CHANGED`, giỏ được tải lại với giá mới.
 - **Thông báo**: chuông trên header (`NotificationBell`) hỏi số chưa đọc mỗi 60 giây và khi quay lại tab; bấm vào thông báo thì
   đánh dấu đã đọc rồi mở trang liên quan (đơn hàng, đổi trả, sản phẩm).
+- **Hỏi đáp sản phẩm**: mục "Hỏi đáp" (`#qa`) ở trang chi tiết (`ProductQa`) chỉ hiện câu đã được trả lời; câu hỏi đang chờ của
+  chính mình hiện riêng (xoá được). Quản trị trả lời ở **Quản trị → Hỏi đáp sản phẩm** (menu hiện số câu chờ trả lời); lần trả lời
+  đầu tạo thông báo dẫn về `/products/:slug#qa` — trang tự cuộn tới mục này khi đã tải xong (`scrollIntoViewWhenSettled`).
 - **Báo khi có hàng**: sản phẩm (hoặc phân loại) hết hàng thay nút mua bằng `StockAlertButton`; ở trang chi tiết vẫn chọn được
   phân loại đã hết hàng (gạch ngang) để đăng ký. Khi có hàng lại, backend tạo thông báo trong chuông.
 

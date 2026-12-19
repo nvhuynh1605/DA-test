@@ -11,6 +11,7 @@ import {
   TagsOutlined,
   TeamOutlined,
   ThunderboltOutlined,
+  QuestionCircleOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar, Badge, Button, Drawer, Menu, type MenuProps } from 'antd';
@@ -21,6 +22,7 @@ import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../contexts/auth-context';
 import { ROUTES } from '../routes';
 import { adminService } from '../services/admin';
+import { questionService } from '../services/questions';
 
 /** Khung trang quản trị: menu trái (desktop) / ngăn kéo (mobile) + nội dung */
 export function AdminLayout() {
@@ -33,6 +35,11 @@ export function AdminLayout() {
   const { data: pendingReturns = 0 } = useQuery({
     queryKey: ['admin', 'returns', 'pending-count'],
     queryFn: adminService.pendingReturns,
+    refetchInterval: 60_000,
+  });
+  const { data: pendingQuestions = 0 } = useQuery({
+    queryKey: ['admin', 'questions', 'pending-count'],
+    queryFn: questionService.pendingCount,
     refetchInterval: 60_000,
   });
 
@@ -53,6 +60,16 @@ export function AdminLayout() {
         </span>
       ),
     },
+    {
+      key: ROUTES.adminQuestions,
+      icon: <QuestionCircleOutlined />,
+      label: (
+        <span className="flex items-center justify-between gap-2">
+          {t('admin.menu.questions')}
+          <Badge count={pendingQuestions} size="small" />
+        </span>
+      ),
+    },
     { key: ROUTES.adminPayments, icon: <BankOutlined />, label: t('admin.menu.payments') },
     { key: ROUTES.adminUsers, icon: <TeamOutlined />, label: t('admin.menu.users') },
   ];
@@ -65,6 +82,8 @@ export function AdminLayout() {
       ROUTES.adminCoupons,
       ROUTES.adminPayments,
       ROUTES.adminReturns,
+      ROUTES.adminFlashSales,
+      ROUTES.adminQuestions,
       ROUTES.adminUsers,
     ].find((key) => pathname.startsWith(key)) ?? ROUTES.admin;
 

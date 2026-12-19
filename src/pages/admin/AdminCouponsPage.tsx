@@ -12,6 +12,7 @@ import {
   Modal,
   Popconfirm,
   Segmented,
+  Select,
   Switch,
   Table,
   Tag,
@@ -46,6 +47,8 @@ const FORM_FIELDS = [
   'firstOrderOnly',
   'oncePerUser',
   'active',
+  'collectible',
+  'minTier',
 ];
 
 /** Giá trị trên form: thời gian áp dụng là 1 khoảng ngày (Dayjs) thay vì 2 chuỗi ISO */
@@ -150,7 +153,11 @@ export function AdminCouponsPage() {
                 )}
                 {c.firstOrderOnly && <li>{t('admin.coupons.firstOrderOnly')}</li>}
                 {c.oncePerUser && <li>{t('admin.coupons.oncePerUser')}</li>}
-                {c.minOrderAmount === 0 && !c.firstOrderOnly && !c.oncePerUser && <li>—</li>}
+                {c.minTier && <li>{t('admin.coupons.tierOnly', { tier: t(`tier.name.${c.minTier}`) })}</li>}
+                {c.collectible && <li className="font-medium text-brand-600">{t('admin.coupons.inWallet')}</li>}
+                {c.minOrderAmount === 0 && !c.firstOrderOnly && !c.oncePerUser && !c.minTier && !c.collectible && (
+                  <li>—</li>
+                )}
               </ul>
             ),
           },
@@ -264,6 +271,7 @@ function CouponFormModal({
       maxDiscount: values.discountType === 'PERCENT' ? (values.maxDiscount ?? null) : null,
       minOrderAmount: values.minOrderAmount ?? 0,
       usageLimit: values.usageLimit ?? null,
+      minTier: values.minTier ?? null,
       startsAt: validity?.[0]?.toISOString() ?? null,
       expiresAt: validity?.[1]?.toISOString() ?? null,
     };
@@ -288,12 +296,21 @@ function CouponFormModal({
         firstOrderOnly: coupon.firstOrderOnly,
         oncePerUser: coupon.oncePerUser,
         active: coupon.active,
+        collectible: coupon.collectible,
+        minTier: coupon.minTier ?? undefined,
         validity:
           coupon.startsAt || coupon.expiresAt
             ? [coupon.startsAt ? dayjs(coupon.startsAt) : null, coupon.expiresAt ? dayjs(coupon.expiresAt) : null]
             : undefined,
       }
-    : { discountType: 'PERCENT', minOrderAmount: 0, firstOrderOnly: false, oncePerUser: true, active: true };
+    : {
+        discountType: 'PERCENT',
+        minOrderAmount: 0,
+        firstOrderOnly: false,
+        oncePerUser: true,
+        active: true,
+        collectible: false,
+      };
 
   const required = { required: true, message: t('admin.coupons.required') };
 
@@ -387,7 +404,21 @@ function CouponFormModal({
           <Input.TextArea rows={2} showCount maxLength={255} placeholder={t('admin.coupons.descriptionPlaceholder')} />
         </Form.Item>
 
+        <Form.Item name="minTier" label={t('admin.coupons.minTier')} extra={t('admin.coupons.minTierHint')}>
+          <Select
+            allowClear
+            placeholder={t('admin.coupons.minTierAny')}
+            options={(['SILVER', 'GOLD'] as const).map((tier) => ({
+              value: tier,
+              label: t('admin.coupons.tierOnly', { tier: t(`tier.name.${tier}`) }),
+            }))}
+          />
+        </Form.Item>
+
         <div className="flex flex-col gap-1">
+          <Form.Item name="collectible" valuePropName="checked" noStyle>
+            <Checkbox>{t('admin.coupons.collectible')}</Checkbox>
+          </Form.Item>
           <Form.Item name="firstOrderOnly" valuePropName="checked" noStyle>
             <Checkbox>{t('admin.coupons.firstOrderOnly')}</Checkbox>
           </Form.Item>

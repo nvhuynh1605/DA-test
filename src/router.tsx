@@ -60,6 +60,10 @@ export const router = createBrowserRouter([
         },
       ]),
       {
+        path: ROUTES.vouchers,
+        lazy: async () => ({ Component: (await import('./pages/VouchersPage')).VouchersPage }),
+      },
+      {
         path: '/policies/:topic',
         lazy: async () => ({ Component: (await import('./pages/PolicyPage')).PolicyPage }),
       },
@@ -144,6 +148,12 @@ export const router = createBrowserRouter([
               {
                 path: 'returns',
                 lazy: async () => ({ Component: (await import('./pages/admin/AdminReturnsPage')).AdminReturnsPage }),
+              },
+              {
+                path: 'questions',
+                lazy: async () => ({
+                  Component: (await import('./pages/admin/AdminQuestionsPage')).AdminQuestionsPage,
+                }),
               },
               {
                 path: 'users',

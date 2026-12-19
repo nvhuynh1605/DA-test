@@ -1,14 +1,21 @@
 import { useMemo, useState } from 'react';
-import { DeleteOutlined, EditOutlined, EnvironmentOutlined, PlusOutlined } from '@ant-design/icons';
+import {
+  DeleteOutlined,
+  EditOutlined,
+  EnvironmentOutlined,
+  ExclamationCircleOutlined,
+  PlusOutlined,
+} from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { App, Button, Checkbox, Form, Input, Modal, Popconfirm, Skeleton, Tag, Tooltip } from 'antd';
+import { Alert, App, Button, Checkbox, Form, Input, Modal, Popconfirm, Skeleton, Tag, Tooltip } from 'antd';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useAddresses } from '../../hooks/useAddresses';
 import { applyFieldErrors, getErrorMessage } from '../../lib/errors';
 import {
   createAddressSchema,
+  isLegacyAddress,
   MAX_ADDRESSES,
   type AddressFormInput,
   type AddressFormValues,
@@ -17,6 +24,7 @@ import { accountService } from '../../services/account';
 import type { Address } from '../../types';
 import { FormField } from '../ui/FormField';
 import { LoadError } from '../ui/LoadError';
+import { AddressLocationFields } from './AddressLocationFields';
 
 /** Sổ địa chỉ trên trang tài khoản: thêm, sửa, xoá, đặt mặc định */
 export function AddressBook() {
@@ -90,11 +98,20 @@ export function AddressBook() {
                   {address.recipientName}
                   <span className="font-normal text-slate-500"> · {address.phone}</span>
                 </p>
-                {address.isDefault && (
-                  <Tag color="blue" className="m-0 shrink-0">
-                    {t('account.addresses.default')}
-                  </Tag>
-                )}
+                <span className="flex shrink-0 gap-1">
+                  {isLegacyAddress(address) && (
+                    <Tooltip title={t('account.addresses.legacyHint')}>
+                      <Tag color="warning" icon={<ExclamationCircleOutlined />} className="m-0">
+                        {t('account.addresses.legacy')}
+                      </Tag>
+                    </Tooltip>
+                  )}
+                  {address.isDefault && (
+                    <Tag color="blue" className="m-0">
+                      {t('account.addresses.default')}
+                    </Tag>
+                  )}
+                </span>
               </div>
               <p className="flex gap-2 text-sm text-slate-600">
                 <EnvironmentOutlined className="mt-1 text-slate-400" aria-hidden />
@@ -172,17 +189,22 @@ function AddressFormModal({
   const { message } = App.useApp();
   const schema = useMemo(() => createAddressSchema(t), [t]);
 
+  const legacy = address != null && isLegacyAddress(address);
   const {
     control,
     handleSubmit,
     setError,
+    setValue,
     formState: { isSubmitting },
   } = useForm<AddressFormInput, unknown, AddressFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       recipientName: address?.recipientName ?? '',
       phone: address?.phone ?? '',
-      address: address?.address ?? '',
+      provinceCode: address?.provinceCode ?? undefined,
+      wardCode: address?.wardCode ?? undefined,
+      // Địa chỉ cũ: giữ chữ khách đã gõ để sửa lại thành "số nhà, tên đường"
+      street: address?.street ?? address?.address.slice(0, 200) ?? '',
       isDefault: false,
     },
   });
@@ -194,7 +216,7 @@ function AddressFormModal({
       void message.success(t('account.addresses.saved'));
       onSaved();
     } catch (error) {
-      if (!applyFieldErrors(error, setError, ['recipientName', 'phone', 'address'])) {
+      if (!applyFieldErrors(error, setError, ['recipientName', 'phone', 'provinceCode', 'wardCode', 'street'])) {
         void message.error(getErrorMessage(error, t));
       }
     }
@@ -225,16 +247,15 @@ function AddressFormModal({
               )}
             </FormField>
           </div>
-          <FormField control={control} name="address" label={t('checkout.address')}>
-            {(field) => (
-              <Input.TextArea
-                {...field}
-                rows={2}
-                autoComplete="street-address"
-                placeholder={t('checkout.addressPlaceholder')}
-              />
-            )}
-          </FormField>
+          {legacy && (
+            <Alert
+              type="warning"
+              showIcon
+              className="mb-4"
+              title={t('checkout.legacyAddress', { address: address.address })}
+            />
+          )}
+          <AddressLocationFields control={control} setValue={setValue} />
           {showDefaultOption && (
             <FormField control={control} name="isDefault" className="mb-0">
               {({ value, onChange, ...field }) => (

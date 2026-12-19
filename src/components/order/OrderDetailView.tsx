@@ -166,7 +166,11 @@ export function OrderDetailView({
 
 type OrderTotalsProps = {
   subtotal: number;
+  /** null/undefined => chưa tính được, hiện `shippingPendingLabel` (mặc định "Tính khi thanh toán") */
   shippingFee?: number | null;
+  shippingPendingLabel?: string;
+  /** Ghi chú nhỏ cạnh nhãn phí ship, vd vùng giao hàng "Nội tỉnh" */
+  shippingHint?: string;
   discount?: number;
   total: number;
   couponCode?: string | null;
@@ -182,6 +186,8 @@ type OrderTotalsProps = {
 export function OrderTotals({
   subtotal,
   shippingFee,
+  shippingPendingLabel,
+  shippingHint,
   discount = 0,
   total,
   couponCode,
@@ -198,10 +204,13 @@ export function OrderTotals({
         <dd>{formatPrice(subtotal)}</dd>
       </div>
       <div className="flex justify-between">
-        <dt>{t('cart.shippingFee')}</dt>
+        <dt>
+          {t('cart.shippingFee')}
+          {shippingHint && <span className="ml-1 text-xs text-slate-500">({shippingHint})</span>}
+        </dt>
         <dd>
           {shippingFee === undefined || shippingFee === null ? (
-            t('cart.shippingAtCheckout')
+            (shippingPendingLabel ?? t('cart.shippingAtCheckout'))
           ) : shippingFee === 0 ? (
             <span className="font-medium text-emerald-600">{t('common.free')}</span>
           ) : (

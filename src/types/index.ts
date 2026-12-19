@@ -164,15 +164,35 @@ export type UpdateProfilePayload = { fullName: string; phone: string };
 export type ChangePasswordPayload = { currentPassword?: string; newPassword: string };
 
 /** Một địa chỉ trong sổ địa chỉ giao hàng */
+/** Miền của tỉnh/thành — dùng tính phí vận chuyển */
+export type Region = 'NORTH' | 'CENTRAL' | 'SOUTH';
+
+/** Tỉnh/thành theo danh mục hành chính từ 01/07/2025 (34 đơn vị) */
+export type Province = { code: number; name: string; region: Region };
+
+/** Xã/phường/đặc khu */
+export type Ward = { code: number; name: string };
+
+/** Vùng giao hàng so với kho: nội tỉnh / nội miền / liên miền */
+export type ShippingZone = 'SAME_PROVINCE' | 'SAME_REGION' | 'OTHER_REGION';
+
+/** Tỉnh/thành + xã/phường + số nhà, tên đường */
+export type AddressLocation = { provinceCode: number; wardCode: number; street: string };
+
 export type Address = {
   id: string;
   recipientName: string;
   phone: string;
+  /** Địa chỉ đầy đủ để hiển thị: "số nhà/đường, xã/phường, tỉnh/thành" */
   address: string;
+  /** null (cùng provinceCode, wardCode) => địa chỉ cũ chưa chọn tỉnh/thành, xã/phường — cần sửa lại */
+  street: string | null;
+  provinceCode: number | null;
+  wardCode: number | null;
   isDefault: boolean;
 };
 
-export type AddressPayload = Omit<Address, 'id' | 'isDefault'> & { isDefault?: boolean };
+export type AddressPayload = AddressLocation & { recipientName: string; phone: string; isDefault?: boolean };
 
 // ------------------------------------------------------------------ Giỏ hàng
 
@@ -295,7 +315,11 @@ export type OrderSummary = {
 
 export type Quote = {
   subtotal: number;
+  /** Đang là 0 khi shippingPending */
   shippingFee: number;
+  shippingZone?: ShippingZone | null;
+  /** Chưa chọn tỉnh/thành nên chưa tính phí ship */
+  shippingPending: boolean;
   discount: number;
   total: number;
   couponCode?: string | null;
@@ -312,10 +336,9 @@ export type Quote = {
   pointsToEarn: number;
 };
 
-export type PlaceOrderPayload = {
+export type PlaceOrderPayload = AddressLocation & {
   recipientName: string;
   phone: string;
-  address: string;
   note?: string;
   paymentMethod: PaymentMethod;
   couponCode?: string;
@@ -566,6 +589,50 @@ export type RevenueReport = {
 export type DiscountType = 'PERCENT' | 'FIXED';
 export type CouponStatus = 'ACTIVE' | 'SCHEDULED' | 'EXPIRED' | 'EXHAUSTED' | 'DISABLED';
 
+// ------------------------------------------------------------------ Hạng thành viên & ví voucher
+
+/** Hạng theo chi tiêu (đơn đã giao) trong 12 tháng gần nhất */
+export type MemberTier = 'BRONZE' | 'SILVER' | 'GOLD';
+
+export type TierInfo = { tier: MemberTier; minSpend: number; bonusPercent: number };
+
+export type TierStatus = {
+  tier: MemberTier;
+  /** Tiền hàng đã trả của đơn giao thành công trong windowDays ngày gần nhất */
+  spent: number;
+  windowDays: number;
+  /** Điểm thưởng cộng thêm (%) của hạng hiện tại */
+  bonusPercent: number;
+  nextTier?: MemberTier | null;
+  nextSpend?: number | null;
+  /** Còn thiếu bao nhiêu để lên hạng kế tiếp */
+  remaining: number;
+  tiers: TierInfo[];
+};
+
+/** Khách có dùng được voucher trong ví không (chưa xét đơn tối thiểu) */
+export type VoucherState =
+  'USABLE' | 'SCHEDULED' | 'EXPIRED' | 'EXHAUSTED' | 'DISABLED' | 'USED' | 'FIRST_ORDER_ONLY' | 'TIER_LOCKED';
+
+export type Voucher = {
+  id: string;
+  code: string;
+  description?: string | null;
+  discountType: DiscountType;
+  discountValue: number;
+  maxDiscount?: number | null;
+  minOrderAmount: number;
+  firstOrderOnly: boolean;
+  oncePerUser: boolean;
+  minTier?: MemberTier | null;
+  startsAt?: string | null;
+  expiresAt?: string | null;
+  /** Số lượt còn lại; null = không giới hạn */
+  remaining?: number | null;
+  /** Chỉ có trong ví của khách */
+  state?: VoucherState | null;
+};
+
 export type AdminCoupon = {
   id: string;
   code: string;
@@ -582,6 +649,10 @@ export type AdminCoupon = {
   startsAt?: string | null;
   expiresAt?: string | null;
   active: boolean;
+  /** Hiện ở trang Mã giảm giá để khách lưu vào ví */
+  collectible: boolean;
+  /** Chỉ hạng này trở lên dùng được; null = mọi khách */
+  minTier?: MemberTier | null;
   status: CouponStatus;
   createdAt: string;
   updatedAt: string;
@@ -600,6 +671,8 @@ export type AdminCouponPayload = {
   startsAt?: string | null;
   expiresAt?: string | null;
   active: boolean;
+  collectible: boolean;
+  minTier?: MemberTier | null;
 };
 
 export type AdminFlashSaleSummary = {
@@ -640,7 +713,7 @@ export type FlashSalePayload = {
 
 // ------------------------------------------------------------------ Thông báo
 
-export type NotificationType = 'ORDER' | 'RETURN' | 'STOCK';
+export type NotificationType = 'ORDER' | 'RETURN' | 'STOCK' | 'QUESTION';
 
 export type AppNotification = {
   id: string;
@@ -712,3 +785,29 @@ export type PaymentTransaction = {
 };
 
 export type PaymentSettings = { autoConfirm: boolean; webhookPath: string };
+
+// ------------------------------------------------------------------ Hỏi đáp sản phẩm
+
+/** answer = null: đang chờ cửa hàng trả lời (chỉ người hỏi thấy) */
+export type ProductQuestion = {
+  id: string;
+  question: string;
+  askerName: string;
+  /** Người hỏi đã nhận hàng sản phẩm này */
+  verifiedBuyer: boolean;
+  createdAt: string;
+  answer?: string | null;
+  answeredAt?: string | null;
+};
+
+export type QuestionStatus = 'PENDING' | 'ANSWERED';
+
+export type AdminQuestion = ProductQuestion & {
+  askerEmail: string;
+  answeredByName?: string | null;
+  productId: string;
+  productName: string;
+  productSlug: string;
+  productImage?: string | null;
+  productPlaceholder?: string | null;
+};

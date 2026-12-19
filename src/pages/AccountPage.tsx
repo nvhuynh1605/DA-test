@@ -14,6 +14,7 @@ import { Alert, App, Button, Form, Input, Pagination, Popconfirm, Skeleton, Tool
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AddressBook } from '../components/account/AddressBook';
+import { MemberTierCard } from '../components/account/MemberTierCard';
 import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 import { FormField } from '../components/ui/FormField';
 import { PageContainer } from '../components/ui/PageContainer';
@@ -38,6 +39,7 @@ export function AccountPage() {
       <div className="grid gap-6 md:grid-cols-2">
         <ProfileForm />
         <ChangePasswordForm />
+        <MemberTierCard />
         <LoyaltyPoints />
         <Sessions />
         {googleLoginEnabled && <GoogleAccount />}

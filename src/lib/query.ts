@@ -25,11 +25,19 @@ export const queryKeys = {
   products: (params: object) => ['products', 'list', params] as const,
   product: (slug: string) => ['products', 'detail', slug] as const,
   reviews: (slug: string, page: number) => ['products', 'reviews', slug, page] as const,
+  questions: (slug: string, page: number) => ['products', 'questions', slug, page] as const,
+  myQuestions: (slug: string, userId: string) => ['products', 'questions', slug, 'mine', userId] as const,
   /** Gắn với người dùng: đăng xuất / đổi tài khoản không dùng nhầm cache */
   myReview: (slug: string, userId: string) => ['products', 'my-review', slug, userId] as const,
   cart: (userId: string) => ['cart', userId] as const,
   /** Sổ địa chỉ của người dùng đang đăng nhập */
   addresses: (userId: string) => ['addresses', userId] as const,
+  provinces: ['locations', 'provinces'] as const,
+  vouchers: ['vouchers', 'collectible'] as const,
+  voucherWallet: (userId: string) => ['vouchers', 'wallet', userId] as const,
+  voucherIds: (userId: string) => ['vouchers', 'ids', userId] as const,
+  tier: (userId: string) => ['account', 'tier', userId] as const,
+  wards: (provinceCode: number) => ['locations', 'wards', provinceCode] as const,
   orders: (page: number) => ['orders', 'list', page] as const,
   order: (code: string) => ['orders', 'detail', code] as const,
   /** Đổi trả của 1 đơn (nằm dưới 'orders' => tự xoá khi đăng xuất cùng đơn hàng) */
