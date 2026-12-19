@@ -1,13 +1,17 @@
 import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { App, Button, Input, Popconfirm, Select, Table, Tag } from 'antd';
+import { Alert, App, Button, Input, Modal, Radio, Select, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { LoadError } from '../../components/ui/LoadError';
 import { useAuth } from '../../contexts/auth-context';
 import { getErrorMessage } from '../../lib/errors';
 import { formatDate } from '../../lib/format';
 import { adminService } from '../../services/admin';
+import { staffService } from '../../services/staff';
 import type { AdminUser, Role } from '../../types';
+
+const ROLES: Role[] = ['USER', 'STAFF', 'ADMIN'];
+const ROLE_COLOR: Record<Role, string> = { USER: 'default', STAFF: 'blue', ADMIN: 'purple' };
 
 const PAGE_SIZE = 20;
 
@@ -25,11 +29,29 @@ export function AdminUsersPage() {
     placeholderData: keepPreviousData,
   });
 
+  // Hộp thoại đổi quyền
+  const [editing, setEditing] = useState<AdminUser | null>(null);
+  const [role, setRole] = useState<Role>('USER');
+  const [staffRoleId, setStaffRoleId] = useState<string | undefined>();
+  const openEditor = (u: AdminUser) => {
+    setEditing(u);
+    setRole(u.role);
+    setStaffRoleId(u.staffRoleId ?? undefined);
+  };
+  const { data: staffRoles = [], isPending: rolesLoading } = useQuery({
+    queryKey: ['admin', 'staff-roles'],
+    queryFn: staffService.roles,
+    enabled: editing != null,
+  });
+  const pickedRole = staffRoles.find((r) => r.id === staffRoleId);
+
   const changeRole = useMutation({
-    mutationFn: ({ id, role }: { id: string; role: Role }) => adminService.changeRole(id, role),
+    mutationFn: () => adminService.changeRole(editing!.id, role, staffRoleId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'staff-roles'] });
       void message.success(t('admin.users.roleChanged'));
+      setEditing(null);
     },
     onError: (err) => void message.error(getErrorMessage(err, t)),
   });
@@ -52,8 +74,7 @@ export function AdminUsersPage() {
           onChange={(role) => setFilters((f) => ({ ...f, role: role === 'ALL' ? undefined : (role as Role), page: 1 }))}
           options={[
             { value: 'ALL', label: t('admin.all') },
-            { value: 'USER', label: t('admin.users.role.USER') },
-            { value: 'ADMIN', label: t('admin.users.role.ADMIN') },
+            ...ROLES.map((r) => ({ value: r, label: t(`admin.users.role.${r}`) })),
           ]}
           className="min-w-36"
         />
@@ -87,10 +108,13 @@ export function AdminUsersPage() {
           { title: t('auth.fields.phone'), dataIndex: 'phone', render: (v?: string) => v ?? '—' },
           {
             title: t('admin.users.roleLabel'),
-            dataIndex: 'role',
-            width: 130,
-            render: (role: Role) => (
-              <Tag color={role === 'ADMIN' ? 'purple' : 'default'}>{t(`admin.users.role.${role}`)}</Tag>
+            key: 'role',
+            width: 200,
+            render: (_, u) => (
+              <>
+                <Tag color={ROLE_COLOR[u.role]}>{t(`admin.users.role.${u.role}`)}</Tag>
+                {u.staffRoleName && <p className="mt-1 text-xs text-slate-500">{u.staffRoleName}</p>}
+              </>
             ),
           },
           {
@@ -102,31 +126,74 @@ export function AdminUsersPage() {
           {
             title: t('admin.actions'),
             key: 'actions',
-            width: 200,
+            width: 140,
             render: (_, u) =>
               u.id !== me?.id && (
-                <Popconfirm
-                  title={t('admin.users.roleConfirm')}
-                  onConfirm={() =>
-                    changeRole
-                      .mutateAsync({ id: u.id, role: u.role === 'ADMIN' ? 'USER' : 'ADMIN' })
-                      .catch(() => undefined)
-                  }
-                  okText={t('common.actions.confirm')}
-                  cancelText={t('common.actions.cancel')}
+                <Button
+                  size="small"
+                  onClick={() => openEditor(u)}
+                  aria-label={t('admin.users.changeRoleFor', { name: u.fullName })}
                 >
-                  <Button
-                    size="small"
-                    danger={u.role === 'ADMIN'}
-                    loading={changeRole.isPending && changeRole.variables?.id === u.id}
-                  >
-                    {u.role === 'ADMIN' ? t('admin.users.revokeAdmin') : t('admin.users.makeAdmin')}
-                  </Button>
-                </Popconfirm>
+                  {t('admin.users.changeRole')}
+                </Button>
               ),
           },
         ]}
       />
+
+      <Modal
+        open={editing != null}
+        title={t('admin.users.changeRoleTitle', { name: editing?.fullName ?? '' })}
+        okText={t('common.actions.save')}
+        cancelText={t('common.actions.cancel')}
+        onCancel={() => setEditing(null)}
+        onOk={() => changeRole.mutate()}
+        okButtonProps={{
+          loading: changeRole.isPending,
+          disabled: !editing || (role === 'STAFF' && !staffRoleId) || (role === editing.role && role !== 'STAFF'),
+        }}
+        destroyOnHidden
+      >
+        <Radio.Group
+          value={role}
+          onChange={(e) => setRole(e.target.value as Role)}
+          className="flex flex-col gap-3"
+          aria-label={t('admin.users.roleLabel')}
+        >
+          {ROLES.map((r) => (
+            <Radio key={r} value={r}>
+              <span className="font-medium">{t(`admin.users.role.${r}`)}</span>
+              <span className="block text-xs text-slate-500">{t(`admin.users.roleHint.${r}`)}</span>
+            </Radio>
+          ))}
+        </Radio.Group>
+        {role === 'STAFF' && (
+          <div className="mt-4 space-y-2">
+            <label htmlFor="staffRole" className="block font-medium">
+              {t('admin.users.staffRole')}
+            </label>
+            <Select
+              id="staffRole"
+              className="w-full"
+              loading={rolesLoading}
+              value={staffRoleId}
+              onChange={setStaffRoleId}
+              placeholder={t('admin.users.staffRolePlaceholder')}
+              options={staffRoles.map((r) => ({ value: r.id, label: r.name }))}
+            />
+            {pickedRole && (
+              <div className="flex flex-wrap gap-1">
+                {pickedRole.permissions.map((p) => (
+                  <Tag key={p}>{t(`admin.staffRoles.permissions.${p}.label`)}</Tag>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {role === 'ADMIN' && editing?.role !== 'ADMIN' && (
+          <Alert className="mt-4" type="warning" showIcon title={t('admin.users.adminWarning')} />
+        )}
+      </Modal>
     </div>
   );
 }

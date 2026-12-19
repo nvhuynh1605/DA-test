@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AppstoreOutlined,
+  AuditOutlined,
   BankOutlined,
   BarChartOutlined,
   DashboardOutlined,
@@ -8,6 +9,7 @@ import {
   InboxOutlined,
   MenuOutlined,
   RollbackOutlined,
+  SafetyCertificateOutlined,
   ShopOutlined,
   ShoppingOutlined,
   TagsOutlined,
@@ -16,12 +18,13 @@ import {
   QuestionCircleOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar, Badge, Button, Drawer, Menu, type MenuProps } from 'antd';
+import { Avatar, Badge, Button, Drawer, Menu, Result, Tag, type MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../contexts/auth-context';
+import { adminSectionOf, firstAdminSection, hasAdminAccess, type AdminAccess } from '../lib/admin-access';
 import { ROUTES } from '../routes';
 import { adminService } from '../services/admin';
 import { inventoryService } from '../services/inventory';
@@ -30,7 +33,7 @@ import { questionService } from '../services/questions';
 /** Khung trang quản trị: menu trái (desktop) / ngăn kéo (mobile) + nội dung */
 export function AdminLayout() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,20 +42,23 @@ export function AdminLayout() {
     queryKey: ['admin', 'returns', 'pending-count'],
     queryFn: adminService.pendingReturns,
     refetchInterval: 60_000,
+    enabled: can('RETURNS'),
   });
   const { data: pendingQuestions = 0 } = useQuery({
     queryKey: ['admin', 'questions', 'pending-count'],
     queryFn: questionService.pendingCount,
     refetchInterval: 60_000,
+    enabled: can('CONTENT'),
   });
 
   const { data: lowStock = 0 } = useQuery({
     queryKey: ['admin', 'inventory', 'low-stock-count'],
     queryFn: inventoryService.lowStockCount,
     refetchInterval: 60_000,
+    enabled: can('INVENTORY'),
   });
 
-  const items: MenuProps['items'] = [
+  const allItems: (NonNullable<MenuProps['items']>[number] & { key: string })[] = [
     { key: ROUTES.admin, icon: <DashboardOutlined />, label: t('admin.menu.dashboard') },
     { key: ROUTES.adminReports, icon: <BarChartOutlined />, label: t('admin.menu.reports') },
     { key: ROUTES.adminOrders, icon: <ShoppingOutlined />, label: t('admin.menu.orders') },
@@ -97,22 +103,27 @@ export function AdminLayout() {
     },
     { key: ROUTES.adminPayments, icon: <BankOutlined />, label: t('admin.menu.payments') },
     { key: ROUTES.adminUsers, icon: <TeamOutlined />, label: t('admin.menu.users') },
+    { key: ROUTES.adminStaffRoles, icon: <SafetyCertificateOutlined />, label: t('admin.menu.staffRoles') },
+    { key: ROUTES.adminAuditLogs, icon: <AuditOutlined />, label: t('admin.menu.auditLogs') },
   ];
+  // Chỉ hiện mục người này được vào (nhân viên: theo quyền của vai trò)
+  const access = (key: string): AdminAccess => adminSectionOf(key)?.access ?? 'ADMIN';
+  const items = allItems.filter((item) => hasAdminAccess(user, access(item.key)));
   // Mục đang chọn: khớp dài nhất (vd: /admin/orders khớp "Đơn hàng", không phải "Tổng quan")
-  const selected =
-    [
-      ROUTES.adminReports,
-      ROUTES.adminOrders,
-      ROUTES.adminProducts,
-      ROUTES.adminInventory,
-      ROUTES.adminCategories,
-      ROUTES.adminCoupons,
-      ROUTES.adminPayments,
-      ROUTES.adminReturns,
-      ROUTES.adminFlashSales,
-      ROUTES.adminQuestions,
-      ROUTES.adminUsers,
-    ].find((key) => pathname.startsWith(key)) ?? ROUTES.admin;
+  const section = adminSectionOf(pathname);
+  const selected = section?.path ?? ROUTES.admin;
+
+  // Trang không có quyền: Tổng quan => chuyển sang trang đầu tiên được vào, trang khác => báo 403 (vẫn giữ menu)
+  let content = <Outlet />;
+  if (section && !hasAdminAccess(user, section.access)) {
+    const first = firstAdminSection(user);
+    content =
+      section.path === ROUTES.admin && first ? (
+        <Navigate to={first} replace />
+      ) : (
+        <Result status="403" title={t('admin.noPermission.title')} subTitle={t('admin.noPermission.description')} />
+      );
+  }
 
   const menu = (
     <Menu
@@ -161,11 +172,14 @@ export function AdminLayout() {
             <LanguageSwitcher />
             <Avatar className="bg-brand-500">{user?.fullName.charAt(0).toUpperCase()}</Avatar>
             <span className="hidden max-w-40 truncate font-medium sm:inline">{user?.fullName}</span>
+            {user?.role === 'STAFF' && user.staffRoleName && (
+              <Tag className="hidden md:inline-block" color="blue">
+                {user.staffRoleName}
+              </Tag>
+            )}
           </div>
         </header>
-        <main className="min-w-0 flex-1 p-4 sm:p-6">
-          <Outlet />
-        </main>
+        <main className="min-w-0 flex-1 p-4 sm:p-6">{content}</main>
       </div>
 
       <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} placement="left" size={260} title={t('admin.title')}>

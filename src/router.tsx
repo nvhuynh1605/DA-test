@@ -94,7 +94,7 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  // Trang quản trị: cần backend + đăng nhập + quyền ADMIN
+  // Trang quản trị: cần backend + đăng nhập + là ADMIN / nhân viên (quyền từng trang: lib/admin-access.ts)
   {
     path: ROUTES.admin,
     ...requireAccount([
@@ -168,6 +168,18 @@ export const router = createBrowserRouter([
               {
                 path: 'users',
                 lazy: async () => ({ Component: (await import('./pages/admin/AdminUsersPage')).AdminUsersPage }),
+              },
+              {
+                path: 'staff-roles',
+                lazy: async () => ({
+                  Component: (await import('./pages/admin/AdminStaffRolesPage')).AdminStaffRolesPage,
+                }),
+              },
+              {
+                path: 'audit-logs',
+                lazy: async () => ({
+                  Component: (await import('./pages/admin/AdminAuditLogsPage')).AdminAuditLogsPage,
+                }),
               },
             ],
           },

@@ -124,7 +124,20 @@ export type Page<T> = {
 
 // ------------------------------------------------------------------ Auth / tài khoản
 
-export type Role = 'USER' | 'ADMIN';
+export type Role = 'USER' | 'STAFF' | 'ADMIN';
+
+/** Quyền quản trị của nhân viên (ADMIN có tất cả) — khớp enum Permission ở backend */
+export const PERMISSIONS = [
+  'PRODUCTS',
+  'INVENTORY',
+  'ORDERS',
+  'RETURNS',
+  'PAYMENTS',
+  'PROMOTIONS',
+  'CONTENT',
+  'REPORTS',
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
 
 export type User = {
   id: string;
@@ -139,6 +152,10 @@ export type User = {
   googleLinked?: boolean;
   /** Số điểm thưởng hiện có */
   points?: number;
+  /** Tên vai trò nhân viên (role = STAFF) */
+  staffRoleName?: string | null;
+  /** Quyền quản trị: ADMIN có tất cả, STAFF theo vai trò — chỉ để ẩn/hiện giao diện, backend luôn kiểm tra lại */
+  permissions?: Permission[];
 };
 
 export type LoginPayload = {
@@ -555,8 +572,42 @@ export type AdminUser = {
   email: string;
   phone?: string | null;
   role: Role;
+  staffRoleId?: string | null;
+  staffRoleName?: string | null;
   createdAt: string;
 };
+
+export type StaffRole = {
+  id: string;
+  name: string;
+  description?: string | null;
+  permissions: Permission[];
+  /** Số tài khoản đang dùng vai trò này */
+  members: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type StaffRolePayload = { name: string; description?: string; permissions: Permission[] };
+
+export type AuditLog = {
+  id: string;
+  createdAt: string;
+  /** null nếu tài khoản đã bị xoá */
+  actorId: string | null;
+  actorName: string;
+  actorEmail: string;
+  actorRole: Role;
+  actorStaffRole?: string | null;
+  /** "nhóm.hành-động", vd order.status */
+  action: string;
+  targetId?: string | null;
+  targetLabel?: string | null;
+  metadata?: Record<string, unknown> | null;
+  ipAddress?: string | null;
+};
+
+export type AuditActor = { id: string; name: string; email: string };
 
 export type AdminStats = {
   /** Tổng tiền các đơn đã giao */

@@ -33,10 +33,11 @@ export function RequireApi({ children }: { children?: ReactNode }) {
   return children ?? <Outlet />;
 }
 
+/** Khu quản trị: ADMIN hoặc nhân viên (STAFF). Quyền từng trang kiểm tra ở AdminLayout (AdminAccessGate). */
 export function RequireAdmin({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
-  const { isAdmin } = useAuth();
-  if (!isAdmin) {
+  const { isStaff } = useAuth();
+  if (!isStaff) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
         <Result

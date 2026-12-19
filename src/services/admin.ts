@@ -68,7 +68,12 @@ export const adminService = {
 
   users: (params: { q?: string; role?: Role; page?: number; size?: number }) =>
     apiRequest<Page<AdminUser>>(`/admin/users${toQueryString(params)}`),
-  changeRole: (id: string, role: Role) => apiSend<AdminUser>('PATCH', `/admin/users/${id}/role`, { role }),
+  /** staffRoleId: bắt buộc khi role = STAFF */
+  changeRole: (id: string, role: Role, staffRoleId?: string | null) =>
+    apiSend<AdminUser>('PATCH', `/admin/users/${id}/role`, {
+      role,
+      staffRoleId: role === 'STAFF' ? staffRoleId : null,
+    }),
 
   coupons: (params: { q?: string; page?: number; size?: number }) =>
     apiRequest<Page<AdminCoupon>>(`/admin/coupons${toQueryString(params)}`),

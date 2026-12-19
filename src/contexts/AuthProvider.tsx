@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { API_URL, SESSION_EXPIRED_EVENT } from '../lib/api';
 import { authStorage } from '../lib/auth-storage';
 import { authService } from '../services/auth';
-import type { AuthResponse, LoginPayload, RegisterPayload, User } from '../types';
+import type { AuthResponse, LoginPayload, Permission, RegisterPayload, User } from '../types';
 import { AuthContext, type AuthContextValue } from './auth-context';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -99,11 +99,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
   }, [userId]);
 
+  const can = useCallback(
+    (permission: Permission) => user?.role === 'ADMIN' || (user?.permissions ?? []).includes(permission),
+    [user],
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       isAuthenticated: user !== null,
       isAdmin: user?.role === 'ADMIN',
+      isStaff: user?.role === 'ADMIN' || user?.role === 'STAFF',
+      can,
       login,
       register,
       loginWithGoogle,
@@ -111,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateUser,
       replaceSession,
     }),
-    [user, login, register, loginWithGoogle, logout, updateUser, replaceSession],
+    [user, can, login, register, loginWithGoogle, logout, updateUser, replaceSession],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

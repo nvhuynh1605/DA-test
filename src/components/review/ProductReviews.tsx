@@ -108,7 +108,8 @@ function ReviewSummary({ summary }: { summary: ProductReviewsData['summary'] }) 
 
 function ReviewItem({ review }: { review: Review }) {
   const { t, i18n } = useTranslation();
-  const { isAdmin } = useAuth();
+  const { can } = useAuth();
+  const canModerate = can('CONTENT'); // gỡ đánh giá vi phạm
   const { message } = App.useApp();
   const queryClient = useQueryClient();
   const remove = useMutation({
@@ -133,7 +134,7 @@ function ReviewItem({ review }: { review: Review }) {
             {formatDate(review.createdAt, i18n.language)}
             {edited && ` · ${t('product.reviews.edited')}`}
           </span>
-          {isAdmin && (
+          {canModerate && (
             <Popconfirm
               title={t('product.reviews.adminDeleteConfirm')}
               onConfirm={() => remove.mutateAsync().catch(() => undefined)}

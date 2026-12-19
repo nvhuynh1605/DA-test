@@ -27,7 +27,7 @@ import { SearchBox } from './SearchBox';
 export function Header() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isStaff, logout } = useAuth();
   const { totalQuantity } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   /** Màn hình nhỏ: ô tìm kiếm mở thành 1 hàng dưới header */
@@ -54,7 +54,7 @@ export function Header() {
     { key: 'wishlist', icon: <HeartOutlined />, label: t('wishlist.title'), to: ROUTES.wishlist },
     { key: 'notifications', icon: <BellOutlined />, label: t('notifications.title'), to: ROUTES.notifications },
     { key: 'vouchers', icon: <WalletOutlined />, label: t('vouchers.walletMenu'), to: `${ROUTES.vouchers}?tab=wallet` },
-    ...(isAdmin ? [{ key: 'admin', icon: <DashboardOutlined />, label: t('common.nav.admin'), to: ROUTES.admin }] : []),
+    ...(isStaff ? [{ key: 'admin', icon: <DashboardOutlined />, label: t('common.nav.admin'), to: ROUTES.admin }] : []),
   ];
 
   const userMenu: MenuProps['items'] = [
