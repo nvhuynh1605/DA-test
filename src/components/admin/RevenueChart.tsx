@@ -1,7 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Card, Empty, Segmented, Skeleton, Table } from 'antd';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { barPath, niceTicks, parsePeriod, useWidth } from '../../lib/chart';
 import { formatPrice } from '../../lib/format';
 import { adminService } from '../../services/admin';
 import type { RevenueGroupBy, RevenuePoint } from '../../types';
@@ -15,7 +16,6 @@ const HEIGHT = 240;
 const MARGIN = { top: 12, right: 8, bottom: 28, left: 52 };
 const MAX_BAR_WIDTH = 24;
 const BAR_GAP = 2;
-const RADIUS = 4;
 
 /** Ngày hôm nay - n ngày, dạng yyyy-MM-dd theo giờ máy */
 function daysAgo(n: number) {
@@ -29,51 +29,6 @@ function rangeParams(range: Range): { groupBy: RevenueGroupBy; from?: string } {
   if (range === '7d') return { groupBy: 'DAY', from: daysAgo(6) };
   if (range === '30d') return { groupBy: 'DAY' };
   return { groupBy: 'MONTH' };
-}
-
-/** "2026-12-01" => Date (giờ địa phương, tránh lệch múi giờ khi parse ISO) */
-function parsePeriod(period: string) {
-  const [y, m, d] = period.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-/** Bước chia trục y "đẹp": 1, 2, 2.5, 5 × 10^n */
-function niceTicks(max: number, count = 4) {
-  if (max <= 0) return [0, 1];
-  const raw = max / count;
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((s) => s * power).find((s) => s >= raw) ?? raw;
-  const ticks: number[] = [];
-  for (let v = 0; v < max + step; v += step) ticks.push(v);
-  return ticks;
-}
-
-/** Cột bo tròn 4px ở đỉnh, đáy vuông nằm trên trục */
-function barPath(x: number, y: number, width: number, height: number) {
-  const r = Math.min(RADIUS, width / 2, height);
-  const bottom = y + height;
-  return [
-    `M${x},${bottom}`,
-    `V${y + r}`,
-    `Q${x},${y} ${x + r},${y}`,
-    `H${x + width - r}`,
-    `Q${x + width},${y} ${x + width},${y + r}`,
-    `V${bottom}`,
-    'Z',
-  ].join(' ');
-}
-
-function useWidth<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
 }
 
 /** Biểu đồ cột doanh thu / số đơn theo ngày hoặc tháng trên trang tổng quan quản trị */

@@ -890,3 +890,124 @@ export type StockAdjustmentPayload = {
   costPrice?: number | null;
   note: string;
 };
+
+// ------------------------------------------------------------------ Báo cáo
+
+/** Chỉ số 1 kỳ — tiền VND; tỉ lệ 0..1 (null = chưa đủ dữ liệu) */
+export type ReportSummary = {
+  placedOrders: number;
+  cancelledOrders: number;
+  cancelRate: number;
+  deliveredOrders: number;
+  customers: number;
+  newCustomers: number;
+  units: number;
+  grossSales: number;
+  discounts: number;
+  refunds: number;
+  shippingFees: number;
+  /** Doanh thu thuần = tiền hàng − giảm giá − tiền hoàn (không gồm phí ship) */
+  netSales: number;
+  /** Doanh thu gồm phí ship (giống trang tổng quan) */
+  revenue: number;
+  cogs: number;
+  /** Doanh thu thuần của các dòng có giá vốn */
+  costedSales: number;
+  grossProfit: number;
+  grossMargin: number | null;
+  /** costedSales / netSales */
+  costCoverage: number | null;
+  averageOrderValue: number;
+  returnOrders: number;
+  returnRate: number;
+};
+
+export type ReportGroupBy = 'DAY' | 'MONTH';
+
+export type ReportSeriesPoint = { period: string; netSales: number; grossProfit: number; cogs: number; orders: number };
+
+export type ReportOverview = {
+  from: string;
+  to: string;
+  previousFrom: string;
+  previousTo: string;
+  groupBy: ReportGroupBy;
+  current: ReportSummary;
+  previous: ReportSummary;
+  series: ReportSeriesPoint[];
+};
+
+export type ReportProductSort = 'NET_SALES' | 'GROSS_PROFIT' | 'QUANTITY';
+
+export type ReportProductRow = {
+  productId: string | null;
+  name: string;
+  slug: string;
+  orders: number;
+  quantity: number;
+  netSales: number;
+  cogs: number;
+  /** null khi sản phẩm chưa có giá vốn */
+  grossProfit: number | null;
+  grossMargin: number | null;
+  fullyCosted: boolean;
+  share: number;
+};
+
+export type ReportCategoryRow = {
+  categoryId: string | null;
+  name: string;
+  quantity: number;
+  netSales: number;
+  grossProfit: number | null;
+  grossMargin: number | null;
+  share: number;
+};
+
+export type ReportProducts = {
+  from: string;
+  to: string;
+  totalNetSales: number;
+  products: ReportProductRow[];
+  categories: ReportCategoryRow[];
+};
+
+export type ReportChannelRow = { key: string; label: string; orders: number; netSales: number; share: number };
+
+export type ReportCustomers = {
+  from: string;
+  to: string;
+  totalNetSales: number;
+  newCustomers: number;
+  newSales: number;
+  returningCustomers: number;
+  returningSales: number;
+  topCustomers: { userId: string; fullName: string; email: string; orders: number; netSales: number }[];
+  payments: ReportChannelRow[];
+  provinces: ReportChannelRow[];
+  coupons: { code: string; orders: number; discount: number; netSales: number }[];
+};
+
+export type ReportInventoryRow = {
+  productId: string;
+  variantId?: string | null;
+  productName: string;
+  variantName?: string | null;
+  slug: string;
+  stock: number;
+  costPrice: number | null;
+  stockValue: number | null;
+  soldQuantity: number;
+  lastSoldAt: string | null;
+  /** Số ngày còn đủ hàng theo tốc độ bán; null khi không bán được */
+  daysOfCover: number | null;
+};
+
+export type ReportInventory = {
+  days: number;
+  stockQuantity: number;
+  stockValue: number;
+  uncostedUnits: number;
+  runningOut: ReportInventoryRow[];
+  slowMovers: ReportInventoryRow[];
+};

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   AppstoreOutlined,
   BankOutlined,
+  BarChartOutlined,
   DashboardOutlined,
   GiftOutlined,
   InboxOutlined,
@@ -53,6 +54,7 @@ export function AdminLayout() {
 
   const items: MenuProps['items'] = [
     { key: ROUTES.admin, icon: <DashboardOutlined />, label: t('admin.menu.dashboard') },
+    { key: ROUTES.adminReports, icon: <BarChartOutlined />, label: t('admin.menu.reports') },
     { key: ROUTES.adminOrders, icon: <ShoppingOutlined />, label: t('admin.menu.orders') },
     { key: ROUTES.adminProducts, icon: <AppstoreOutlined />, label: t('admin.menu.products') },
     {
@@ -99,6 +101,7 @@ export function AdminLayout() {
   // Mục đang chọn: khớp dài nhất (vd: /admin/orders khớp "Đơn hàng", không phải "Tổng quan")
   const selected =
     [
+      ROUTES.adminReports,
       ROUTES.adminOrders,
       ROUTES.adminProducts,
       ROUTES.adminInventory,

@@ -134,9 +134,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLocalItems([]);
   }, [serverMode, setServerCart]);
 
+  // Chỉ tải lại giỏ, không đụng ['cart', 'quote', ...]: quote có items trong key nên tự tính lại khi giỏ đổi.
+  // (Invalidate cả quote => sau khi đặt hàng, quote chạy lại với giỏ đã trống và báo lỗi CART_EMPTY)
   const refresh = useCallback(async () => {
-    if (serverMode) await queryClient.invalidateQueries({ queryKey: ['cart'] });
-  }, [serverMode, queryClient]);
+    if (serverMode) await queryClient.invalidateQueries({ queryKey: cartKey });
+  }, [serverMode, queryClient, cartKey]);
 
   const value = useMemo<CartContextValue>(() => {
     const actions = { addItem, updateQuantity, removeItem, clear, refresh };

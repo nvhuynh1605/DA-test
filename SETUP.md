@@ -45,6 +45,37 @@ Mỗi lần push lên `main` hoặc mở pull request, GitHub Actions (`.github/
 > Trên Windows có `core.autocrlf=true`, `format:check` có thể báo lỗi ở vài file chỉ vì xuống dòng CRLF; CI chạy trên Linux nên
 > không bị. Kiểm tra cục bộ bằng `npx prettier --check --end-of-line auto .`.
 
+## Kiểm thử E2E (Playwright)
+
+Thư mục `e2e/` chứa các kịch bản chạy trên trình duyệt thật với backend thật: mua hàng (giỏ khách → đăng nhập → thanh toán COD →
+quản trị xác nhận), phân loại & đổi trả/hoàn tiền, ví voucher, hỏi đáp + thông báo, kho hàng, báo cáo (đối chiếu số với API,
+xuất Excel) và điều hướng (cuộn tới `#qa`/`#reviews`, đổi ngôn ngữ, 404). Test tự kiểm tra **không có lỗi console** (kể cả
+request trả 4xx/5xx), nên một request lỗi “vô hại” cũng làm test đỏ.
+
+```bash
+# 1. Chạy backend với DB nhúng (repo dat-backend) — mỗi lần chạy là DB mới có dữ liệu mẫu
+./mvnw spring-boot:test-run -Dspring-boot.run.arguments=--app.seed.demo-flash-sale=false
+# 2. Lần đầu: tải trình duyệt Chromium cho Playwright (hoặc dùng Chrome có sẵn: E2E_CHANNEL=chrome)
+npx playwright install chromium
+# 3. Chạy test (tự bật `npm run dev` ở cổng 5173 nếu chưa chạy)
+npm run test:e2e          # hoặc: npm run test:e2e:ui để xem từng bước
+npx playwright show-report # xem báo cáo + trace khi có test lỗi
+```
+
+| Biến                                     | Mặc định                          | Ý nghĩa                                           |
+| ---------------------------------------- | --------------------------------- | ------------------------------------------------- |
+| `E2E_API_URL`                            | `http://localhost:8080/api`       | API backend (cũng truyền vào Vite `VITE_API_URL`) |
+| `E2E_WEB_URL`                            | `http://localhost:5173`           | Địa chỉ frontend                                  |
+| `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` | `admin@dat.vn` / `Admin12345`     | Tài khoản quản trị mẫu                            |
+| `E2E_CHANNEL`                            | (trống = Chromium của Playwright) | vd `chrome`, `msedge`                             |
+
+Test tự tạo khách hàng/đơn mới qua API mỗi lần chạy nên chạy lặp lại trên cùng một DB được. Dữ liệu dùng chung (sản phẩm mẫu,
+mã `DATNEW15`, `DATVOUCHER30`…) lấy từ seeder của backend — đổi dữ liệu mẫu thì xem lại test.
+
+Trên CI, workflow **E2E** nằm ở repo backend (`dat-backend/.github/workflows/e2e.yml`, vì repo đó private còn repo này public):
+chạy khi backend push lên `main`, mỗi đêm 02:00 và chạy tay được (chọn nhánh frontend); khi lỗi có báo cáo Playwright + log
+backend ở mục Artifacts.
+
 ## Các trang
 
 | Đường dẫn                                                           | Trang                                                                      | Yêu cầu               |
@@ -69,6 +100,7 @@ Mỗi lần push lên `main` hoặc mở pull request, GitHub Actions (`.github/
 | `/admin/flash-sales`                                                | Tạo / sửa / kết thúc flash sale (khung giờ, % giảm, số suất từng sản phẩm) | Backend + quyền ADMIN |
 | `/admin/questions`                                                  | Trả lời / sửa / xoá câu hỏi về sản phẩm                                    | Backend + quyền ADMIN |
 | `/admin/inventory`                                                  | Kho hàng: tồn kho + kiểm kê, phiếu nhập kho, lịch sử biến động kho         | Backend + quyền ADMIN |
+| `/admin/reports`                                                    | Báo cáo: lãi gộp, sản phẩm & danh mục, khách hàng & kênh bán, tồn kho      | Backend + quyền ADMIN |
 
 Giỏ hàng có 2 chế độ:
 
@@ -148,6 +180,11 @@ src/
 - **Hỏi đáp sản phẩm**: mục "Hỏi đáp" (`#qa`) ở trang chi tiết (`ProductQa`) chỉ hiện câu đã được trả lời; câu hỏi đang chờ của
   chính mình hiện riêng (xoá được). Quản trị trả lời ở **Quản trị → Hỏi đáp sản phẩm** (menu hiện số câu chờ trả lời); lần trả lời
   đầu tạo thông báo dẫn về `/products/:slug#qa` — trang tự cuộn tới mục này khi đã tải xong (`scrollIntoViewWhenSettled`).
+- **Báo cáo** (`AdminReportsPage`, URL `?tab=products|customers|inventory&from=&to=&sort=&days=`): khoảng ngày đặt hàng
+  (mặc định 30 ngày, có các mốc nhanh), mỗi chỉ số so với kỳ trước cùng độ dài (mũi tên + %, tỉ lệ huỷ / đổi trả tăng là xấu).
+  Biểu đồ `ProfitChart`: cột doanh thu thuần + đường lãi gộp trên cùng 1 trục, có chú thích, tooltip, phím mũi tên và chế độ
+  bảng; màu chuỗi cố định trong `src/lib/chart.ts` (`SERIES_COLORS`, cùng các hàm vẽ dùng chung với `RevenueChart`).
+  Khi một phần doanh thu chưa có giá vốn, trang báo rõ tỉ lệ và lãi gộp chỉ tính trên phần có giá vốn. Cách tính: README backend → Báo cáo.
 - **Kho hàng** (`AdminInventoryPage`, 3 tab giữ trên URL: `?tab=receipts&code=PN…`, `?tab=movements&productId=&type=&ref=`):
   tồn kho từng sản phẩm / phân loại kèm giá vốn và ngưỡng, lọc "sắp hết hàng" (menu hiện số đơn vị sắp hết); **kiểm kê** đặt tồn
   kho thực tế (bắt buộc lý do); **phiếu nhập** chọn nhiều sản phẩm, tự điền giá vốn hiện tại, tính tổng tiền ngay; **lịch sử kho**
