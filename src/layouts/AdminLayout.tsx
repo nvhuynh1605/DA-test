@@ -4,6 +4,7 @@ import {
   BankOutlined,
   DashboardOutlined,
   GiftOutlined,
+  InboxOutlined,
   MenuOutlined,
   RollbackOutlined,
   ShopOutlined,
@@ -22,6 +23,7 @@ import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../contexts/auth-context';
 import { ROUTES } from '../routes';
 import { adminService } from '../services/admin';
+import { inventoryService } from '../services/inventory';
 import { questionService } from '../services/questions';
 
 /** Khung trang quản trị: menu trái (desktop) / ngăn kéo (mobile) + nội dung */
@@ -43,10 +45,31 @@ export function AdminLayout() {
     refetchInterval: 60_000,
   });
 
+  const { data: lowStock = 0 } = useQuery({
+    queryKey: ['admin', 'inventory', 'low-stock-count'],
+    queryFn: inventoryService.lowStockCount,
+    refetchInterval: 60_000,
+  });
+
   const items: MenuProps['items'] = [
     { key: ROUTES.admin, icon: <DashboardOutlined />, label: t('admin.menu.dashboard') },
     { key: ROUTES.adminOrders, icon: <ShoppingOutlined />, label: t('admin.menu.orders') },
     { key: ROUTES.adminProducts, icon: <AppstoreOutlined />, label: t('admin.menu.products') },
+    {
+      key: ROUTES.adminInventory,
+      icon: <InboxOutlined />,
+      label: (
+        <span className="flex items-center justify-between gap-2">
+          {t('admin.menu.inventory')}
+          <Badge
+            count={lowStock}
+            size="small"
+            color="orange"
+            title={t('admin.inventory.lowBadge', { count: lowStock })}
+          />
+        </span>
+      ),
+    },
     { key: ROUTES.adminCategories, icon: <TagsOutlined />, label: t('admin.menu.categories') },
     { key: ROUTES.adminCoupons, icon: <GiftOutlined />, label: t('admin.menu.coupons') },
     { key: ROUTES.adminFlashSales, icon: <ThunderboltOutlined />, label: t('admin.menu.flashSales') },
@@ -78,6 +101,7 @@ export function AdminLayout() {
     [
       ROUTES.adminOrders,
       ROUTES.adminProducts,
+      ROUTES.adminInventory,
       ROUTES.adminCategories,
       ROUTES.adminCoupons,
       ROUTES.adminPayments,

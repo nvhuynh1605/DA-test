@@ -1,6 +1,7 @@
 import { DeleteOutlined, ThunderboltOutlined } from '@ant-design/icons';
 import { Button, Input, InputNumber, Select, Table } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { thousandsInput } from '../../lib/antd-form';
 import { mediaUrl } from '../../lib/api';
 import { EMPTY_VARIANT_CONFIG, type VariantConfig } from '../../lib/variants';
 import type { AdminVariantPayload } from '../../types';
@@ -11,9 +12,7 @@ const keyOf = (options: string[]) => options.map((o) => o.trim().toLowerCase()).
 const money = {
   min: 0,
   step: 1000,
-  formatter: (v: number | string | undefined) =>
-    v === undefined || v === null || v === '' ? '' : `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
-  parser: (v: string | undefined) => Number((v ?? '').replace(/\./g, '')),
+  ...thousandsInput,
 };
 
 type Props = {
@@ -169,6 +168,9 @@ export function ProductVariantsField({ value = EMPTY_VARIANT_CONFIG, onChange, i
                   size="small"
                   className="w-full"
                   value={row.stock}
+                  // Phân loại đã lưu: tồn kho chỉ đổi qua phiếu nhập / kiểm kê ở trang Kho hàng
+                  disabled={row.id != null}
+                  title={row.id != null ? t('admin.products.stockManaged') : undefined}
                   onChange={(v) => updateRow(index, { stock: v ?? 0 })}
                   aria-label={`${t('admin.products.stock')} ${row.options.join(' / ')}`}
                 />

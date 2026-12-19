@@ -3,6 +3,8 @@ import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Form, Input, InputNumber, Modal, Popconfirm, Select, Switch, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { MoneyInput } from '../../components/admin/MoneyInput';
 import { ProductImagesField } from '../../components/admin/ProductImagesField';
 import { ProductVariantsField } from '../../components/admin/ProductVariantsField';
 import { ProductImage } from '../../components/ui/ProductImage';
@@ -10,6 +12,7 @@ import { applyAntdFieldErrors } from '../../lib/antd-form';
 import { getErrorMessage } from '../../lib/errors';
 import { formatPrice } from '../../lib/format';
 import { EMPTY_VARIANT_CONFIG, variantConfigFrom, type VariantConfig } from '../../lib/variants';
+import { ROUTES } from '../../routes';
 import { adminService } from '../../services/admin';
 import type { AdminProduct, AdminProductPayload } from '../../types';
 
@@ -22,6 +25,7 @@ const FORM_FIELDS = [
   'price',
   'originalPrice',
   'stock',
+  'lowStockThreshold',
   'images',
   'placeholder',
 ];
@@ -163,8 +167,11 @@ export function AdminProductsPage() {
             dataIndex: 'stock',
             align: 'right',
             width: 90,
-            render: (stock: number) => (
-              <span className={stock <= 10 ? 'font-semibold text-red-500' : undefined}>{stock}</span>
+            // Ngưỡng mặc định của hệ thống là 10 (LOW_STOCK_THRESHOLD); trang Kho hàng tính chính xác theo phân loại
+            render: (stock: number, p) => (
+              <span className={stock <= (p.lowStockThreshold ?? 10) ? 'font-semibold text-red-500' : undefined}>
+                {stock}
+              </span>
             ),
           },
           {
@@ -276,6 +283,7 @@ function ProductFormModal({ product, categoryOptions, onClose, onSaved }: Produc
           })),
         }
       : { ...values, originalPrice: values.originalPrice ?? null, optionNames: [], variants: [] };
+    payload.lowStockThreshold = values.lowStockThreshold ?? null;
     try {
       // Ô để trống => không gửi (backend tự tạo slug, coi như không giảm giá...)
       await save.mutateAsync(payload);
@@ -300,6 +308,7 @@ function ProductFormModal({ product, categoryOptions, onClose, onSaved }: Produc
         isNew: product.isNew,
         featured: product.featured,
         active: product.active,
+        lowStockThreshold: product.lowStockThreshold ?? undefined,
         hasVariants: product.variants.length > 0,
         variantConfig: variantConfigFrom(
           product.optionNames,
@@ -316,16 +325,9 @@ function ProductFormModal({ product, categoryOptions, onClose, onSaved }: Produc
         variantConfig: EMPTY_VARIANT_CONFIG,
       };
 
-  const moneyInput = (
-    <InputNumber<number>
-      min={0}
-      step={1000}
-      className="w-full"
-      formatter={(v) => (v === undefined || v === null ? '' : `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'))}
-      parser={(v) => Number((v ?? '').replace(/\./g, ''))}
-      suffix="₫"
-    />
-  );
+  const moneyInput = <MoneyInput />;
+  // Sản phẩm đã lưu, không phân loại: tồn kho chỉ đổi qua phiếu nhập / kiểm kê
+  const stockLocked = product != null && product.variants.length === 0;
 
   return (
     <Modal
@@ -403,11 +405,23 @@ function ProductFormModal({ product, categoryOptions, onClose, onSaved }: Produc
               >
                 {moneyInput}
               </Form.Item>
-              <Form.Item name="stock" label={t('admin.products.stock')} rules={[{ required: true }]}>
-                <InputNumber min={0} max={1_000_000} className="w-full" />
+              <Form.Item
+                name="stock"
+                label={t('admin.products.stock')}
+                rules={[{ required: true }]}
+                extra={stockLocked && <InventoryHint />}
+              >
+                <InputNumber min={0} max={1_000_000} className="w-full" disabled={stockLocked} />
               </Form.Item>
             </>
           )}
+          <Form.Item
+            name="lowStockThreshold"
+            label={t('admin.products.lowStockThreshold')}
+            extra={t('admin.products.lowStockThresholdHint')}
+          >
+            <InputNumber min={0} max={100_000} className="w-full" />
+          </Form.Item>
           <Form.Item
             name="placeholder"
             label={t('admin.products.placeholder')}
@@ -459,5 +473,14 @@ function SwitchRow({
       <Switch checked={checked} onChange={onChange} />
       <span>{label}</span>
     </label>
+  );
+}
+
+function InventoryHint() {
+  const { t } = useTranslation();
+  return (
+    <>
+      {t('admin.products.stockManaged')} <Link to={ROUTES.adminInventory}>{t('admin.menu.inventory')}</Link>
+    </>
   );
 }

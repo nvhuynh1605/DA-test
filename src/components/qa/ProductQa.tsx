@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CheckCircleFilled, DeleteOutlined, QuestionCircleOutlined } from '@ant-design/icons';
-import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Empty, Form, Input, Pagination, Popconfirm, Skeleton, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router';
@@ -8,7 +8,6 @@ import { useAuth } from '../../contexts/auth-context';
 import { getErrorMessage } from '../../lib/errors';
 import { formatDate } from '../../lib/format';
 import { queryKeys } from '../../lib/query';
-import { scrollIntoViewWhenSettled } from '../../lib/scroll';
 import { ROUTES } from '../../routes';
 import { questionService } from '../../services/questions';
 import type { ProductQuestion } from '../../types';
@@ -20,11 +19,10 @@ const MAX_LENGTH = 500;
 
 /**
  * Mục "Hỏi đáp" ở trang chi tiết (#qa): câu hỏi đã được cửa hàng trả lời, form đặt câu hỏi,
- * câu hỏi đang chờ trả lời của chính mình.
+ * câu hỏi đang chờ trả lời của chính mình. Mở /products/x#qa thì MainLayout tự cuộn tới đây.
  */
 export function ProductQa({ slug }: { slug: string }) {
   const { t } = useTranslation();
-  const { hash } = useLocation();
   const [page, setPage] = useState(1);
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: queryKeys.questions(slug, page),
@@ -32,22 +30,8 @@ export function ProductQa({ slug }: { slug: string }) {
     placeholderData: (previous) => previous,
   });
 
-  // Mở từ thông báo (/products/x#qa): mục này chỉ có sau khi tải xong sản phẩm, còn mục đánh giá phía trên và
-  // phần bên dưới đổi chiều cao khi tải xong => đợi các truy vấn của trang xong, cuộn tới và giữ vị trí tới khi ổn định
-  const fetching = useIsFetching();
-  const scrolled = useRef(false);
-  const stopScroll = useRef<() => void>(undefined);
-  const sectionRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (hash === '#qa' && data && fetching === 0 && !scrolled.current && sectionRef.current) {
-      scrolled.current = true;
-      stopScroll.current = scrollIntoViewWhenSettled(sectionRef.current);
-    }
-  }, [hash, data, fetching]);
-  useEffect(() => () => stopScroll.current?.(), []);
-
   return (
-    <section ref={sectionRef} id="qa" className="mt-14 scroll-mt-24" aria-labelledby="qa-title">
+    <section id="qa" className="mt-14 scroll-mt-24" aria-labelledby="qa-title">
       <h2 id="qa-title" className="mb-6 flex items-baseline gap-2 text-xl font-bold text-slate-900">
         {t('product.qa.title')}
         {data && data.totalItems > 0 && (

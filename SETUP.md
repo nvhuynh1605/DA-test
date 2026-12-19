@@ -37,6 +37,14 @@ VITE_GOOGLE_CLIENT_ID=
 
 rồi chạy lại `npm run dev`.
 
+## Kiểm tra tự động (CI)
+
+Mỗi lần push lên `main` hoặc mở pull request, GitHub Actions (`.github/workflows/ci.yml`) chạy lần lượt:
+`npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`. Chạy đủ 4 lệnh này trước khi push để khỏi lỗi CI.
+
+> Trên Windows có `core.autocrlf=true`, `format:check` có thể báo lỗi ở vài file chỉ vì xuống dòng CRLF; CI chạy trên Linux nên
+> không bị. Kiểm tra cục bộ bằng `npx prettier --check --end-of-line auto .`.
+
 ## Các trang
 
 | Đường dẫn                                                           | Trang                                                                      | Yêu cầu               |
@@ -60,6 +68,7 @@ rồi chạy lại `npm run dev`.
 | `/admin/coupons`, `/admin/payments`                                 | Mã giảm giá, giao dịch chuyển khoản nhận qua SePay                         | Backend + quyền ADMIN |
 | `/admin/flash-sales`                                                | Tạo / sửa / kết thúc flash sale (khung giờ, % giảm, số suất từng sản phẩm) | Backend + quyền ADMIN |
 | `/admin/questions`                                                  | Trả lời / sửa / xoá câu hỏi về sản phẩm                                    | Backend + quyền ADMIN |
+| `/admin/inventory`                                                  | Kho hàng: tồn kho + kiểm kê, phiếu nhập kho, lịch sử biến động kho         | Backend + quyền ADMIN |
 
 Giỏ hàng có 2 chế độ:
 
@@ -139,6 +148,12 @@ src/
 - **Hỏi đáp sản phẩm**: mục "Hỏi đáp" (`#qa`) ở trang chi tiết (`ProductQa`) chỉ hiện câu đã được trả lời; câu hỏi đang chờ của
   chính mình hiện riêng (xoá được). Quản trị trả lời ở **Quản trị → Hỏi đáp sản phẩm** (menu hiện số câu chờ trả lời); lần trả lời
   đầu tạo thông báo dẫn về `/products/:slug#qa` — trang tự cuộn tới mục này khi đã tải xong (`scrollIntoViewWhenSettled`).
+- **Kho hàng** (`AdminInventoryPage`, 3 tab giữ trên URL: `?tab=receipts&code=PN…`, `?tab=movements&productId=&type=&ref=`):
+  tồn kho từng sản phẩm / phân loại kèm giá vốn và ngưỡng, lọc "sắp hết hàng" (menu hiện số đơn vị sắp hết); **kiểm kê** đặt tồn
+  kho thực tế (bắt buộc lý do); **phiếu nhập** chọn nhiều sản phẩm, tự điền giá vốn hiện tại, tính tổng tiền ngay; **lịch sử kho**
+  có link chứng từ sang đơn hàng / đổi trả / phiếu nhập. Ở form sản phẩm, ô tồn kho của sản phẩm / phân loại **đã lưu** bị khoá —
+  tồn kho chỉ đổi qua trang Kho hàng (backend cũng bỏ qua giá trị này khi sửa); thêm ô "Ngưỡng sắp hết hàng".
+  Ô nhập tiền dùng chung `MoneyInput` / `thousandsInput` (`src/lib/antd-form.ts`): xoá trắng thì là rỗng, không thành 0.
 - **Báo khi có hàng**: sản phẩm (hoặc phân loại) hết hàng thay nút mua bằng `StockAlertButton`; ở trang chi tiết vẫn chọn được
   phân loại đã hết hàng (gạch ngang) để đăng ký. Khi có hàng lại, backend tạo thông báo trong chuông.
 

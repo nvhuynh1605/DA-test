@@ -27,6 +27,7 @@ export const ROUTES = {
   adminReturns: '/admin/returns',
   adminFlashSales: '/admin/flash-sales',
   adminQuestions: '/admin/questions',
+  adminInventory: '/admin/inventory',
   adminOrderPrint: (code: string) => `/admin/orders/${encodeURIComponent(code)}/print`,
 } as const;
 

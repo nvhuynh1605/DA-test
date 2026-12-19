@@ -90,13 +90,17 @@ export function AdminDashboardPage() {
           </ul>
         </Card>
 
-        <Card title={t('admin.dashboard.lowStock')}>
+        <Card
+          title={t('admin.dashboard.lowStock')}
+          extra={<Link to={`${ROUTES.adminInventory}?low=1`}>{t('admin.dashboard.viewInventory')}</Link>}
+        >
           {data.lowStock.length === 0 ? (
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('admin.dashboard.lowStockEmpty')} />
           ) : (
             <ul className="divide-y divide-slate-100">
-              {data.lowStock.map((p) => (
-                <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+              {data.lowStock.map((p, i) => (
+                // Các phân loại của cùng 1 sản phẩm có chung id
+                <li key={`${p.id}-${i}`} className="flex items-center justify-between gap-3 py-2">
                   <span className="truncate">
                     <span aria-hidden className="mr-2">
                       {p.placeholder}

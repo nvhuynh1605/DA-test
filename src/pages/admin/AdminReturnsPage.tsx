@@ -19,6 +19,7 @@ import { Link, useSearchParams } from 'react-router';
 import { ReturnRequestView } from '../../components/returns/ReturnRequestView';
 import { ReturnStatusTag } from '../../components/returns/ReturnStatusTag';
 import { LoadError } from '../../components/ui/LoadError';
+import { thousandsInput } from '../../lib/antd-form';
 import { getErrorMessage } from '../../lib/errors';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { ROUTES } from '../../routes';
@@ -293,8 +294,7 @@ function StatusModal({
                     max={request.maxRefund}
                     step={1000}
                     className="w-full"
-                    formatter={(v) => `${v ?? ''}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
-                    parser={(v) => Number((v ?? '').replace(/\./g, ''))}
+                    {...thousandsInput}
                     suffix="₫"
                   />
                 </Form.Item>

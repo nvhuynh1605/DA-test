@@ -20,7 +20,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { LoadError } from '../../components/ui/LoadError';
-import { applyAntdFieldErrors } from '../../lib/antd-form';
+import { applyAntdFieldErrors, thousandsInput } from '../../lib/antd-form';
 import { getErrorMessage } from '../../lib/errors';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { adminService } from '../../services/admin';
@@ -54,12 +54,6 @@ const FORM_FIELDS = [
 /** Giá trị trên form: thời gian áp dụng là 1 khoảng ngày (Dayjs) thay vì 2 chuỗi ISO */
 type CouponFormValues = Omit<AdminCouponPayload, 'startsAt' | 'expiresAt'> & {
   validity?: [Dayjs | null, Dayjs | null] | null;
-};
-
-const thousands = {
-  formatter: (v: number | string | undefined) =>
-    v === undefined || v === null || v === '' ? '' : `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.'),
-  parser: (v: string | undefined) => Number((v ?? '').replace(/\./g, '')),
 };
 
 export function AdminCouponsPage() {
@@ -367,7 +361,7 @@ function CouponFormModal({
             {discountType === 'PERCENT' ? (
               <InputNumber<number> min={1} max={100} className="w-full" suffix="%" />
             ) : (
-              <InputNumber<number> min={1} step={1000} className="w-full" suffix="₫" {...thousands} />
+              <InputNumber<number> min={1} step={1000} className="w-full" suffix="₫" {...thousandsInput} />
             )}
           </Form.Item>
           {discountType === 'PERCENT' ? (
@@ -376,14 +370,14 @@ function CouponFormModal({
               label={t('admin.coupons.maxDiscount')}
               extra={t('admin.coupons.maxDiscountHint')}
             >
-              <InputNumber<number> min={1} step={1000} className="w-full" suffix="₫" {...thousands} />
+              <InputNumber<number> min={1} step={1000} className="w-full" suffix="₫" {...thousandsInput} />
             </Form.Item>
           ) : (
             <div className="hidden sm:block" />
           )}
 
           <Form.Item name="minOrderAmount" label={t('admin.coupons.minOrderAmount')}>
-            <InputNumber<number> min={0} step={1000} className="w-full" suffix="₫" {...thousands} />
+            <InputNumber<number> min={0} step={1000} className="w-full" suffix="₫" {...thousandsInput} />
           </Form.Item>
           <Form.Item name="usageLimit" label={t('admin.coupons.usageLimit')} extra={t('admin.coupons.usageLimitHint')}>
             <InputNumber<number> min={1} max={1_000_000} className="w-full" />

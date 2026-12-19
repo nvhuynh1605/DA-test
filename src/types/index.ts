@@ -491,6 +491,8 @@ export type AdminProduct = {
   active: boolean;
   optionNames: string[];
   variants: ProductVariant[];
+  /** Ngưỡng sắp hết hàng riêng; null = mặc định của hệ thống */
+  lowStockThreshold?: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -523,6 +525,7 @@ export type AdminProductPayload = {
   isNew: boolean;
   featured: boolean;
   active: boolean;
+  lowStockThreshold?: number | null;
 };
 
 export type AdminProductSearchParams = {
@@ -810,4 +813,80 @@ export type AdminQuestion = ProductQuestion & {
   productSlug: string;
   productImage?: string | null;
   productPlaceholder?: string | null;
+};
+
+// ------------------------------------------------------------------ Kho hàng
+
+/** Đơn vị tồn kho: sản phẩm không phân loại (variantId = null) hoặc 1 phân loại */
+export type StockUnit = {
+  productId: string;
+  variantId?: string | null;
+  productName: string;
+  variantName?: string | null;
+  slug: string;
+  imageUrl?: string | null;
+  placeholder?: string | null;
+  active: boolean;
+  stock: number;
+  /** Giá vốn bình quân; null = chưa rõ */
+  costPrice?: number | null;
+  /** Ngưỡng sắp hết hàng đang áp dụng */
+  threshold: number;
+  /** Đang bán và tồn kho <= ngưỡng */
+  low: boolean;
+};
+
+export type StockMovementType = 'INITIAL' | 'RECEIPT' | 'SALE' | 'CANCEL' | 'RETURN' | 'EXCHANGE' | 'ADJUSTMENT';
+
+export type StockMovement = {
+  id: string;
+  productId: string;
+  productName: string;
+  variantId?: string | null;
+  variantName?: string | null;
+  type: StockMovementType;
+  /** Dương = tăng, âm = giảm */
+  quantity: number;
+  stockAfter: number;
+  /** Mã đơn hàng / phiếu nhập / yêu cầu đổi trả */
+  reference?: string | null;
+  note?: string | null;
+  actorName?: string | null;
+  createdAt: string;
+};
+
+export type StockReceiptItem = {
+  productId?: string | null;
+  variantId?: string | null;
+  productName: string;
+  variantName?: string | null;
+  quantity: number;
+  unitCost: number;
+  lineTotal: number;
+};
+
+export type StockReceipt = {
+  code: string;
+  supplier?: string | null;
+  note?: string | null;
+  totalCost: number;
+  totalQuantity: number;
+  createdByName?: string | null;
+  createdAt: string;
+  items: StockReceiptItem[];
+};
+
+export type StockReceiptPayload = {
+  supplier?: string;
+  note?: string;
+  items: { productId: string; variantId?: string | null; quantity: number; unitCost: number }[];
+};
+
+export type StockAdjustmentPayload = {
+  productId: string;
+  variantId?: string | null;
+  newStock: number;
+  /** Đặt lại giá vốn; bỏ trống = giữ nguyên */
+  costPrice?: number | null;
+  note: string;
 };
