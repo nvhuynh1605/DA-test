@@ -1,6 +1,7 @@
 /** API quản trị — chỉ tài khoản ADMIN */
 import { apiDownload, apiRequest, apiSend, apiUpload, toQueryString } from '../lib/api';
 import type {
+  ProductImportResult,
   AdminCategory,
   AdminCategoryPayload,
   AdminCoupon,
@@ -44,6 +45,13 @@ export const adminService = {
 
   products: (params: AdminProductSearchParams) =>
     apiRequest<Page<AdminProduct>>(`/admin/products${toQueryString(params)}`),
+  /** Xuất sản phẩm ra Excel (cùng bộ lọc với danh sách) — sửa rồi nhập lại được */
+  exportProducts: (params: { q?: string; categoryId?: string; active?: boolean }) =>
+    apiDownload(`/admin/products/export${toQueryString(params)}`, 'san-pham.xlsx'),
+  productImportTemplate: () => apiDownload('/admin/products/import/template', 'mau-nhap-san-pham.xlsx'),
+  /** Nhập sản phẩm từ Excel: dryRun = chỉ xem trước; áp dụng chỉ khi không có dòng lỗi (tất cả hoặc không) */
+  importProducts: (file: File, dryRun: boolean) =>
+    apiUpload<ProductImportResult>(`/admin/products/import?dryRun=${dryRun}`, file),
   /** Tải ảnh sản phẩm (JPEG/PNG/WebP ≤ 5 MB) => đường dẫn để gắn vào sản phẩm */
   uploadImage: (file: File) => apiUpload<{ url: string }>('/admin/uploads/images', file),
   createProduct: (payload: AdminProductPayload) => apiSend<AdminProduct>('POST', '/admin/products', payload),

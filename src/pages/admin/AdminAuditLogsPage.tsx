@@ -17,7 +17,7 @@ const DATE = 'YYYY-MM-DD';
 const ACTIONS: Record<string, string[]> = {
   order: ['status', 'export'],
   return: ['status'],
-  product: ['create', 'update', 'delete'],
+  product: ['create', 'update', 'delete', 'import', 'export'],
   category: ['create', 'update', 'delete'],
   inventory: ['receipt', 'adjust'],
   coupon: ['create', 'update', 'delete'],

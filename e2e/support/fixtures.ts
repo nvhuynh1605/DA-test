@@ -10,6 +10,8 @@ type Fixtures = {
   loginAs: (session: Session) => Promise<void>;
   /** Lỗi console / lỗi JS chưa bắt trong lúc test — tự kiểm tra rỗng khi test kết thúc */
   consoleErrors: string[];
+  /** Lỗi console test này CỐ Ý gây ra (vd: tải file hỏng => request 400) — thêm regex trước khi gây lỗi */
+  allowedConsoleErrors: RegExp[];
 };
 
 export const test = base.extend<Fixtures>({
@@ -27,8 +29,11 @@ export const test = base.extend<Fixtures>({
       );
     });
   },
+  allowedConsoleErrors: async ({}, use) => {
+    await use([]);
+  },
   consoleErrors: [
-    async ({ page }, use) => {
+    async ({ page, allowedConsoleErrors }, use) => {
       const errors: string[] = [];
       page.on('console', (msg) => {
         if (msg.type() !== 'error' || IGNORED_CONSOLE.some((re) => re.test(msg.text()))) return;
@@ -38,7 +43,8 @@ export const test = base.extend<Fixtures>({
       });
       page.on('pageerror', (error) => errors.push(error.message));
       await use(errors);
-      expect(errors, 'Không được có lỗi console').toEqual([]);
+      const unexpected = errors.filter((e) => !allowedConsoleErrors.some((re) => re.test(e)));
+      expect(unexpected, 'Không được có lỗi console').toEqual([]);
     },
     { auto: true },
   ],

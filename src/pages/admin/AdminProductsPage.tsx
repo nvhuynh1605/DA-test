@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, FileExcelOutlined, PlusOutlined, UploadOutlined } from '@ant-design/icons';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { App, Button, Form, Input, InputNumber, Modal, Popconfirm, Select, Switch, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { MoneyInput } from '../../components/admin/MoneyInput';
 import { ProductImagesField } from '../../components/admin/ProductImagesField';
+import { ProductImportDrawer } from '../../components/admin/ProductImportDrawer';
 import { ProductVariantsField } from '../../components/admin/ProductVariantsField';
 import { ProductImage } from '../../components/ui/ProductImage';
 import { applyAntdFieldErrors } from '../../lib/antd-form';
@@ -42,6 +43,8 @@ export function AdminProductsPage() {
   const [filters, setFilters] = useState<Filters>({ page: 1 });
   /** null: đóng form; 'new': thêm mới; object: đang sửa */
   const [editing, setEditing] = useState<AdminProduct | 'new' | null>(null);
+  const [importing, setImporting] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const params = { ...filters, size: PAGE_SIZE };
   const productsQuery = useQuery({
@@ -73,14 +76,36 @@ export function AdminProductsPage() {
 
   const data = productsQuery.data;
 
+  /** Xuất theo bộ lọc đang chọn (định dạng nhập lại được) */
+  const exportExcel = async () => {
+    setExporting(true);
+    try {
+      await adminService.exportProducts({ q: filters.q, categoryId: filters.categoryId, active: filters.active });
+    } catch (error) {
+      void message.error(getErrorMessage(error, t));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-slate-900">{t('admin.menu.products')}</h1>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
-          {t('admin.products.add')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button icon={<FileExcelOutlined />} loading={exporting} onClick={() => void exportExcel()}>
+            {t('admin.products.import.export')}
+          </Button>
+          <Button icon={<UploadOutlined />} onClick={() => setImporting(true)}>
+            {t('admin.products.import.open')}
+          </Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing('new')}>
+            {t('admin.products.add')}
+          </Button>
+        </div>
       </div>
+
+      <ProductImportDrawer open={importing} onClose={() => setImporting(false)} onImported={invalidate} />
 
       <div className="flex flex-wrap gap-3">
         <Input.Search

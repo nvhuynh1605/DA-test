@@ -564,6 +564,31 @@ export type AdminCategory = {
   productCount: number;
 };
 
+export type ProductImportAction = 'CREATE' | 'UPDATE' | 'UNCHANGED' | 'ERROR';
+
+/** 1 dòng khi nhập sản phẩm từ Excel (câu chữ changes / warnings / errors do backend viết sẵn) */
+export type ProductImportRow = {
+  /** Số dòng trong Excel */
+  row: number;
+  action: ProductImportAction;
+  slug?: string | null;
+  name?: string | null;
+  changes: string[];
+  warnings: string[];
+  errors: string[];
+};
+
+export type ProductImportResult = {
+  /** true = đã ghi vào database */
+  applied: boolean;
+  total: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+  errors: number;
+  rows: ProductImportRow[];
+};
+
 export type AdminCategoryPayload = { name: string; slug?: string; icon?: string; sortOrder?: number };
 
 export type AdminUser = {

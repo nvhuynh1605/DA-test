@@ -49,8 +49,8 @@ Mỗi lần push lên `main` hoặc mở pull request, GitHub Actions (`.github/
 
 Thư mục `e2e/` chứa các kịch bản chạy trên trình duyệt thật với backend thật: mua hàng (giỏ khách → đăng nhập → thanh toán COD →
 quản trị xác nhận), phân loại & đổi trả/hoàn tiền, ví voucher, hỏi đáp + thông báo, kho hàng, báo cáo (đối chiếu số với API,
-xuất Excel) và điều hướng (cuộn tới `#qa`/`#reviews`, đổi ngôn ngữ, 404). Test tự kiểm tra **không có lỗi console** (kể cả
-request trả 4xx/5xx), nên một request lỗi “vô hại” cũng làm test đỏ.
+xuất Excel), phân quyền nhân viên + nhật ký thao tác, nhập sản phẩm từ Excel và điều hướng (cuộn tới `#qa`/`#reviews`, đổi ngôn ngữ, 404). Test tự kiểm tra **không có lỗi console** (kể cả
+request trả 4xx/5xx), nên một request lỗi “vô hại” cũng làm test đỏ. Test cố ý gây lỗi (vd: tải file hỏng) khai báo trước bằng fixture `allowedConsoleErrors`.
 
 ```bash
 # 1. Chạy backend với DB nhúng (repo dat-backend) — mỗi lần chạy là DB mới có dữ liệu mẫu
@@ -95,7 +95,7 @@ backend ở mục Artifacts.
 | `/admin`                                                            | Tổng quan (nhân viên không có quyền Báo cáo => tự chuyển tới trang đầu tiên được vào) | REPORTS             |
 | `/admin/orders`                                                     | Quản lý đơn, đổi trạng thái, xuất Excel, in hoá đơn                                   | ORDERS              |
 | `/admin/orders/:code/print`                                         | Hoá đơn để in (mở tab mới, tự bật hộp thoại in)                                       | ORDERS              |
-| `/admin/products`, `/admin/categories`                              | Quản lý sản phẩm (tải nhiều ảnh), danh mục                                            | PRODUCTS            |
+| `/admin/products`, `/admin/categories`                              | Quản lý sản phẩm (tải nhiều ảnh, nhập / xuất Excel có xem trước), danh mục            | PRODUCTS            |
 | `/admin/coupons`                                                    | Mã giảm giá                                                                           | PROMOTIONS          |
 | `/admin/payments`                                                   | Giao dịch chuyển khoản nhận qua SePay                                                 | PAYMENTS            |
 | `/admin/returns`                                                    | Duyệt yêu cầu đổi trả / hoàn tiền                                                     | RETURNS             |
