@@ -41,6 +41,9 @@ export function AdminOrderPrintPage() {
 
   const rows: [string, string][] = [
     [t('cart.subtotal'), formatPrice(order.subtotal)],
+    ...(order.bundleDiscount
+      ? [[t('bundles.discountLine'), `-${formatPrice(order.bundleDiscount)}`] as [string, string]]
+      : []),
     [t('cart.shippingFee'), order.shippingFee === 0 ? t('common.free') : formatPrice(order.shippingFee)],
   ];
   if (order.discount > 0) {

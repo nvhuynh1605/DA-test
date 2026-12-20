@@ -78,34 +78,36 @@ backend ở mục Artifacts.
 
 ## Các trang
 
-| Đường dẫn                                                           | Trang                                                                                 | Yêu cầu             |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------- |
-| `/`                                                                 | Trang chủ                                                                             |                     |
-| `/products`                                                         | Danh sách, lọc danh mục, tìm kiếm, sắp xếp, phân trang (giữ trên URL)                 |                     |
-| `/products/:slug`                                                   | Chi tiết, yêu thích, sản phẩm liên quan, đã xem gần đây, đánh giá kèm ảnh             |                     |
-| `/cart`                                                             | Giỏ hàng                                                                              |                     |
-| `/vouchers`, `/vouchers?tab=wallet`                                 | Mã giảm giá đang có (lưu vào ví), ví voucher của tôi                                  | Ví: đăng nhập       |
-| `/checkout`                                                         | Thanh toán (địa chỉ, COD/chuyển khoản, mã giảm giá, dùng điểm thưởng)                 | Backend + đăng nhập |
-| `/orders`, `/orders/:code`                                          | Đơn hàng của tôi, chi tiết, huỷ đơn                                                   | Backend + đăng nhập |
-| `/account`                                                          | Hồ sơ, mật khẩu, hạng thành viên, điểm thưởng, sổ địa chỉ, Google                     | Backend + đăng nhập |
-| `/wishlist`                                                         | Sản phẩm yêu thích                                                                    | Backend + đăng nhập |
-| `/notifications`                                                    | Thông báo (tất cả / chưa đọc, đánh dấu đã đọc)                                        | Backend + đăng nhập |
-| `/policies/shipping`, `/policies/returns`                           | Chính sách vận chuyển, đổi trả                                                        |                     |
-| `/login`, `/register`, `/forgot-password`, `/reset-password?token=` | Xác thực                                                                              |                     |
-| `/admin`                                                            | Tổng quan (nhân viên không có quyền Báo cáo => tự chuyển tới trang đầu tiên được vào) | REPORTS             |
-| `/admin/orders`                                                     | Quản lý đơn, đổi trạng thái, xuất Excel, in hoá đơn                                   | ORDERS              |
-| `/admin/orders/:code/print`                                         | Hoá đơn để in (mở tab mới, tự bật hộp thoại in)                                       | ORDERS              |
-| `/admin/products`, `/admin/categories`                              | Quản lý sản phẩm (tải nhiều ảnh, nhập / xuất Excel có xem trước), danh mục            | PRODUCTS            |
-| `/admin/coupons`                                                    | Mã giảm giá                                                                           | PROMOTIONS          |
-| `/admin/payments`                                                   | Giao dịch chuyển khoản nhận qua SePay                                                 | PAYMENTS            |
-| `/admin/returns`                                                    | Duyệt yêu cầu đổi trả / hoàn tiền                                                     | RETURNS             |
-| `/admin/flash-sales`                                                | Tạo / sửa / kết thúc flash sale (khung giờ, % giảm, số suất từng sản phẩm)            | PROMOTIONS          |
-| `/admin/questions`                                                  | Trả lời / sửa / xoá câu hỏi về sản phẩm                                               | CONTENT             |
-| `/admin/inventory`                                                  | Kho hàng: tồn kho + kiểm kê, phiếu nhập kho, lịch sử biến động kho                    | INVENTORY           |
-| `/admin/reports`                                                    | Báo cáo: lãi gộp, sản phẩm & danh mục, khách hàng & kênh bán, tồn kho                 | REPORTS             |
-| `/admin/users`                                                      | Người dùng, đổi quyền (khách hàng / nhân viên + vai trò / quản trị)                   | Chỉ ADMIN           |
-| `/admin/staff-roles`                                                | Vai trò nhân viên: tạo / sửa tập quyền                                                | Chỉ ADMIN           |
-| `/admin/audit-logs`                                                 | Nhật ký thao tác quản trị: lọc theo người, thao tác, ngày, đối tượng                  | Chỉ ADMIN           |
+| Đường dẫn                                                           | Trang                                                                                                                                                                                   | Yêu cầu             |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `/`                                                                 | Trang chủ                                                                                                                                                                               |                     |
+| `/products`                                                         | Danh sách + bộ lọc nâng cao (nhiều danh mục, khoảng giá, đánh giá, còn hàng, giảm giá, hàng mới, phân loại; số sản phẩm từng lựa chọn), tìm kiếm, sắp xếp, phân trang — tất cả trên URL |                     |
+| `/products/:slug`                                                   | Chi tiết, yêu thích, sản phẩm liên quan, đã xem gần đây, đánh giá kèm ảnh                                                                                                               |                     |
+| `/cart`                                                             | Giỏ hàng                                                                                                                                                                                |                     |
+| `/vouchers`, `/vouchers?tab=wallet`                                 | Mã giảm giá đang có (lưu vào ví), ví voucher của tôi                                                                                                                                    | Ví: đăng nhập       |
+| `/checkout`                                                         | Thanh toán (địa chỉ, COD/chuyển khoản, mã giảm giá, dùng điểm thưởng)                                                                                                                   | Backend + đăng nhập |
+| `/orders`, `/orders/:code`                                          | Đơn hàng của tôi, chi tiết, huỷ đơn                                                                                                                                                     | Backend + đăng nhập |
+| `/account`                                                          | Hồ sơ, mật khẩu, hạng thành viên, điểm thưởng, sổ địa chỉ, Google                                                                                                                       | Backend + đăng nhập |
+| `/wishlist`                                                         | Sản phẩm yêu thích                                                                                                                                                                      | Backend + đăng nhập |
+| `/notifications`                                                    | Thông báo (tất cả / chưa đọc, đánh dấu đã đọc), bật thông báo đẩy trên trình duyệt                                                                                                      | Backend + đăng nhập |
+| `/policies/shipping`, `/policies/returns`                           | Chính sách vận chuyển, đổi trả                                                                                                                                                          |                     |
+| `/login`, `/register`, `/forgot-password`, `/reset-password?token=` | Xác thực                                                                                                                                                                                |                     |
+| `/admin`                                                            | Tổng quan (nhân viên không có quyền Báo cáo => tự chuyển tới trang đầu tiên được vào)                                                                                                   | REPORTS             |
+| `/admin/orders`                                                     | Quản lý đơn, đổi trạng thái, xuất Excel, in hoá đơn                                                                                                                                     | ORDERS              |
+| `/admin/orders/:code/print`                                         | Hoá đơn để in (mở tab mới, tự bật hộp thoại in)                                                                                                                                         | ORDERS              |
+| `/admin/products`, `/admin/categories`                              | Quản lý sản phẩm (tải nhiều ảnh, nhập / xuất Excel có xem trước), danh mục                                                                                                              | PRODUCTS            |
+| `/admin/coupons`                                                    | Mã giảm giá                                                                                                                                                                             | PROMOTIONS          |
+| `/admin/payments`                                                   | Giao dịch chuyển khoản nhận qua SePay                                                                                                                                                   | PAYMENTS            |
+| `/admin/returns`                                                    | Duyệt yêu cầu đổi trả / hoàn tiền                                                                                                                                                       | RETURNS             |
+| `/admin/bundles`                                                    | Ưu đãi mua kèm giảm giá: chọn 2–4 sản phẩm, giảm % hoặc số tiền mỗi bộ, lịch áp dụng, bật / tắt                                                                                         | PROMOTIONS          |
+| `/admin/flash-sales`                                                | Tạo / sửa / kết thúc flash sale (khung giờ, % giảm, số suất từng sản phẩm)                                                                                                              | PROMOTIONS          |
+| `/admin/questions`                                                  | Trả lời / sửa / xoá câu hỏi về sản phẩm                                                                                                                                                 | CONTENT             |
+| `/admin/banners`                                                    | Banner trang chủ: ảnh desktop / mobile, chữ đè, link, lịch hiện, sắp xếp, lượt bấm; xem trước khi lưu                                                                                   | CONTENT             |
+| `/admin/inventory`                                                  | Kho hàng: tồn kho + kiểm kê, phiếu nhập kho, lịch sử biến động kho                                                                                                                      | INVENTORY           |
+| `/admin/reports`                                                    | Báo cáo: lãi gộp, sản phẩm & danh mục, khách hàng & kênh bán, tồn kho                                                                                                                   | REPORTS             |
+| `/admin/users`                                                      | Người dùng, đổi quyền (khách hàng / nhân viên + vai trò / quản trị)                                                                                                                     | Chỉ ADMIN           |
+| `/admin/staff-roles`                                                | Vai trò nhân viên: tạo / sửa tập quyền                                                                                                                                                  | Chỉ ADMIN           |
+| `/admin/audit-logs`                                                 | Nhật ký thao tác quản trị: lọc theo người, thao tác, ngày, đối tượng                                                                                                                    | Chỉ ADMIN           |
 
 Cột cuối của các trang `/admin/*` là **quyền** cần có (đều cần backend + đăng nhập). Quản trị viên (`ADMIN`) vào được
 tất cả; nhân viên (`STAFF`) chỉ thấy menu và trang thuộc quyền của vai trò được gán, trang khác hiện "Bạn không có quyền xem
@@ -136,7 +138,7 @@ src/
 │   ├── account/          # Sổ địa chỉ
 │   ├── admin/            # Biểu đồ doanh thu, ô quản lý ảnh sản phẩm
 │   ├── product/          # Gallery ảnh, nút yêu thích, hàng sản phẩm, đồng hồ / thanh suất flash sale, nút báo khi có hàng
-│   ├── notifications/    # Danh sách thông báo (dùng chung chuông và trang Thông báo)
+│   ├── notifications/    # Danh sách thông báo (dùng chung chuông và trang Thông báo), bật / tắt thông báo đẩy
 │   ├── review/           # Đánh giá sản phẩm, tải ảnh kèm đánh giá
 │   ├── qa/               # Hỏi đáp sản phẩm (ProductQa)
 │   ├── voucher/          # Thẻ voucher, chọn voucher khi thanh toán, nhãn hạng thành viên
@@ -185,8 +187,25 @@ src/
   lúc kết thúc, hoặc tới lúc bắt đầu nếu chỉ có chương trình sắp diễn ra. Hết giờ thì tự tải lại sản phẩm và giỏ hàng để cập nhật giá.
   Giá sale do backend tính (`price` / `originalPrice` của sản phẩm đã là giá sale), giao diện chỉ hiển thị thêm nhãn, đồng hồ và
   thanh suất đã bán. Hết suất trong lúc thanh toán → backend báo `FLASH_SALE_CHANGED`, giỏ được tải lại với giá mới.
+- **Mua kèm giảm giá**: khối "Mua kèm giá tốt" ở trang sản phẩm (`src/components/product/BundleDeals.tsx`) cho chọn phân loại rồi
+  thêm cả bộ vào giỏ; giá bộ xem trước tính cùng công thức với backend. Số tiền giảm thật do backend tính trên giỏ hàng
+  (`bundleDiscount`, `bundles` của giỏ / quote / đơn) và hiện trong `OrderTotals` + từng dòng giỏ hàng. Giỏ của khách chưa đăng nhập
+  chưa có giảm (khối mua kèm ghi chú điều này); ngưỡng miễn phí ship ở giỏ hàng tính trên tiền hàng sau giảm.
+- **Lọc sản phẩm** (`ProductsPage`, `ProductFilterPanel`, `src/lib/product-filters.ts`): bộ lọc đọc / ghi trên URL
+  (`?category=a,b&minPrice=&maxPrice=&rating=&inStock=1&onSale=1&new=1&option=Tên:Giá trị`); sidebar trên desktop, ngăn
+  kéo trên mobile, chip điều kiện đang lọc bấm × để bỏ. Mỗi thay đổi tính từ URL **mới nhất** (ref), vì React Router cập
+  nhật URL bất đồng bộ — bấm nhanh nhiều lựa chọn vẫn cộng dồn đủ. Số bên cạnh lựa chọn lấy từ `/products/facets`.
+- **Banner trang chủ** (`src/components/home/HomeBanners.tsx`): `HeroBanners` thay khối giới thiệu khi có banner
+  `HERO` đang hiện (carousel Embla, tự chuyển 6 giây, dừng khi rê chuột / focus / bật “giảm chuyển động”),
+  `MiddleBanners` dưới sản phẩm nổi bật. Bấm banner gửi lượt bấm bằng `fetch(..., { keepalive: true })`. Khung tỉ lệ
+  dùng chung ở `src/lib/banners.ts`; form quản trị xem trước bằng chính `BannerSlide`, dựng ở độ rộng thật rồi thu nhỏ.
 - **Thông báo**: chuông trên header (`NotificationBell`) hỏi số chưa đọc mỗi 60 giây và khi quay lại tab; bấm vào thông báo thì
   đánh dấu đã đọc rồi mở trang liên quan (đơn hàng, đổi trả, sản phẩm).
+- **Thông báo đẩy (Web Push)**: công tắc ở đầu trang Thông báo (`PushSettings`) xin quyền, đăng ký service worker `public/sw.js`
+  rồi gửi subscription cho backend (`src/lib/web-push.ts`, `src/services/push.ts`). `sw.js` hiện thông báo và khi bấm thì mở / chuyển
+  sang tab đúng trang. Đăng xuất gỡ trình duyệt khỏi tài khoản trước khi xoá phiên. Cần HTTPS hoặc `localhost`; Chrome ẩn danh (kể cả
+  Playwright) không hỗ trợ Push API nên E2E `web-push.spec.ts` giả lập `PushManager` và không bấm "Gửi thử" — phần mã hoá / gửi đã có
+  test ở backend. Thử thật: mở http://localhost:5173/notifications trên Chrome thường, bật công tắc rồi bấm **Gửi thử**.
 - **Hỏi đáp sản phẩm**: mục "Hỏi đáp" (`#qa`) ở trang chi tiết (`ProductQa`) chỉ hiện câu đã được trả lời; câu hỏi đang chờ của
   chính mình hiện riêng (xoá được). Quản trị trả lời ở **Quản trị → Hỏi đáp sản phẩm** (menu hiện số câu chờ trả lời); lần trả lời
   đầu tạo thông báo dẫn về `/products/:slug#qa` — trang tự cuộn tới mục này khi đã tải xong (`scrollIntoViewWhenSettled`).

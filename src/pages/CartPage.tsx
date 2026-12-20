@@ -1,4 +1,4 @@
-import { DeleteOutlined, ShoppingOutlined, ThunderboltFilled } from '@ant-design/icons';
+import { DeleteOutlined, GiftOutlined, ShoppingOutlined, ThunderboltFilled } from '@ant-design/icons';
 import { Alert, App, Button, Empty, InputNumber, Popconfirm, Progress, Skeleton, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
@@ -19,7 +19,7 @@ export function CartPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
-  const { items, totalQuantity, subtotal, isLoading, clear } = useCart();
+  const { items, totalQuantity, subtotal, bundleDiscount, bundles, isLoading, clear } = useCart();
 
   if (isLoading) {
     return (
@@ -53,7 +53,9 @@ export function CartPage() {
   }
 
   const hasUnavailable = items.some((item) => !item.available);
-  const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
+  // Miễn phí ship / mã giảm giá tính trên tiền hàng sau giảm mua kèm (khớp backend)
+  const goods = subtotal - bundleDiscount;
+  const remaining = FREE_SHIPPING_THRESHOLD - goods;
 
   const goToCheckout = () => {
     if (isAuthenticated) navigate(ROUTES.checkout);
@@ -91,13 +93,19 @@ export function CartPage() {
               ? t('cart.freeShippingHint', { value: formatPrice(remaining) })
               : t('cart.freeShippingReached')}
             <Progress
-              percent={Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100))}
+              percent={Math.min(100, Math.round((goods / FREE_SHIPPING_THRESHOLD) * 100))}
               showInfo={false}
               size="small"
             />
           </div>
 
-          <OrderTotals subtotal={subtotal} shippingFee={null} total={subtotal} />
+          <OrderTotals
+            subtotal={subtotal}
+            bundleDiscount={bundleDiscount}
+            bundles={bundles}
+            shippingFee={null}
+            total={goods}
+          />
 
           {hasUnavailable && <Alert type="warning" showIcon title={t('cart.fixUnavailable')} />}
 
@@ -173,6 +181,12 @@ function CartRow({ item }: { item: CartLine }) {
           </p>
           {item.flashSale === false && item.available && product.flashSale && (
             <p className="text-xs text-orange-600">{t('flashSale.cartRegular')}</p>
+          )}
+          {(item.bundleDiscount ?? 0) > 0 && (
+            <p className="flex items-center gap-1 text-xs font-medium text-emerald-600">
+              <GiftOutlined aria-hidden />
+              {t('bundles.lineDiscount', { value: formatPrice(item.bundleDiscount!) })}
+            </p>
           )}
           {!item.available && <p className="text-sm font-medium text-red-500">{t('cart.unavailable')}</p>}
           {item.stock !== undefined && item.stock <= 10 && item.stock > 0 && (

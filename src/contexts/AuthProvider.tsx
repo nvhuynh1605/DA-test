@@ -4,6 +4,7 @@ import { App } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { API_URL, SESSION_EXPIRED_EVENT } from '../lib/api';
 import { authStorage } from '../lib/auth-storage';
+import { detachWebPush } from '../lib/web-push';
 import { authService } from '../services/auth';
 import type { AuthResponse, LoginPayload, Permission, RegisterPayload, User } from '../types';
 import { AuthContext, type AuthContextValue } from './auth-context';
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    void detachWebPush(authStorage.getToken());
     authStorage.clear();
     setUser(null);
     clearPrivateCache();

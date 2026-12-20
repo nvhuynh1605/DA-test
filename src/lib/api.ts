@@ -31,13 +31,19 @@ export class ApiError extends Error {
   }
 }
 
-type QueryValue = string | number | boolean | null | undefined;
+type QueryScalar = string | number | boolean | null | undefined;
+type QueryValue = QueryScalar | readonly QueryScalar[];
 
-/** { q: 'áo', page: 2, x: undefined } => "?q=%C3%A1o&page=2" (bỏ giá trị rỗng) */
+/**
+ * { q: 'áo', page: 2, x: undefined, option: ['a', 'b'] } => "?q=%C3%A1o&page=2&option=a&option=b"
+ * (bỏ giá trị rỗng; mảng => lặp lại tham số)
+ */
 export function toQueryString(params: Record<string, QueryValue>) {
   const search = new URLSearchParams();
+  const filled = (v: QueryScalar): v is string | number | boolean => v !== undefined && v !== null && v !== '';
   for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== null && value !== '') search.set(key, String(value));
+    if (Array.isArray(value)) value.filter(filled).forEach((v) => search.append(key, String(v)));
+    else if (filled(value as QueryScalar)) search.set(key, String(value));
   }
   const query = search.toString();
   return query ? `?${query}` : '';

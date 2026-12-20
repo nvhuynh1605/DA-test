@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  AppstoreAddOutlined,
   AppstoreOutlined,
   AuditOutlined,
   BankOutlined,
@@ -7,6 +8,7 @@ import {
   DashboardOutlined,
   GiftOutlined,
   InboxOutlined,
+  PictureOutlined,
   MenuOutlined,
   RollbackOutlined,
   SafetyCertificateOutlined,
@@ -81,6 +83,7 @@ export function AdminLayout() {
     { key: ROUTES.adminCategories, icon: <TagsOutlined />, label: t('admin.menu.categories') },
     { key: ROUTES.adminCoupons, icon: <GiftOutlined />, label: t('admin.menu.coupons') },
     { key: ROUTES.adminFlashSales, icon: <ThunderboltOutlined />, label: t('admin.menu.flashSales') },
+    { key: ROUTES.adminBundles, icon: <AppstoreAddOutlined />, label: t('admin.menu.bundles') },
     {
       key: ROUTES.adminReturns,
       icon: <RollbackOutlined />,
@@ -101,6 +104,7 @@ export function AdminLayout() {
         </span>
       ),
     },
+    { key: ROUTES.adminBanners, icon: <PictureOutlined />, label: t('admin.menu.banners') },
     { key: ROUTES.adminPayments, icon: <BankOutlined />, label: t('admin.menu.payments') },
     { key: ROUTES.adminUsers, icon: <TeamOutlined />, label: t('admin.menu.users') },
     { key: ROUTES.adminStaffRoles, icon: <SafetyCertificateOutlined />, label: t('admin.menu.staffRoles') },

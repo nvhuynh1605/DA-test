@@ -3,6 +3,7 @@ import { Button, Empty, Pagination, Segmented, Skeleton } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NotificationList } from '../components/notifications/NotificationList';
+import { PushSettings } from '../components/notifications/PushSettings';
 import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
 import { useAuth } from '../contexts/auth-context';
@@ -34,6 +35,7 @@ export function NotificationsPage() {
         </Button>
       }
     >
+      <PushSettings />
       <Segmented<'all' | 'unread'>
         className="mb-4"
         value={filter}

@@ -19,11 +19,15 @@ export const queryClient = new QueryClient({
 /** Khoá cache tập trung một chỗ để invalidate cho đúng */
 export const queryKeys = {
   categories: ['categories'] as const,
+  banners: ['banners'] as const,
   featured: ['products', 'featured'] as const,
   /** Nằm dưới 'products' => đổi giá (flash sale bắt đầu / kết thúc) làm mới cùng sản phẩm */
   flashSales: ['products', 'flash-sales'] as const,
   products: (params: object) => ['products', 'list', params] as const,
+  productFacets: (params: object) => ['products', 'facets', params] as const,
   product: (slug: string) => ['products', 'detail', slug] as const,
+  /** Ưu đãi mua kèm có sản phẩm này */
+  bundles: (slug: string) => ['products', 'bundles', slug] as const,
   reviews: (slug: string, page: number) => ['products', 'reviews', slug, page] as const,
   questions: (slug: string, page: number) => ['products', 'questions', slug, page] as const,
   myQuestions: (slug: string, userId: string) => ['products', 'questions', slug, 'mine', userId] as const,

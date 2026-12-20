@@ -398,6 +398,8 @@ export function CheckoutPage() {
           {quote ? (
             <OrderTotals
               subtotal={quote.subtotal}
+              bundleDiscount={quote.bundleDiscount}
+              bundles={quote.bundles}
               shippingFee={quote.shippingPending ? null : quote.shippingFee}
               shippingPendingLabel={t('checkout.shippingPending')}
               shippingHint={quote.shippingZone ? t(`checkout.zone.${quote.shippingZone}`) : undefined}

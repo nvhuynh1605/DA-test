@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { ORDER_FLOW } from '../../lib/order-status';
 import { ROUTES } from '../../routes';
-import type { Order, OrderStatus } from '../../types';
+import type { AppliedBundle, Order, OrderStatus } from '../../types';
 import { ProductImage } from '../ui/ProductImage';
 import { OrderStatusTag } from './OrderStatusTag';
 
@@ -146,6 +146,7 @@ export function OrderDetailView({
 
         <OrderTotals
           subtotal={order.subtotal}
+          bundleDiscount={order.bundleDiscount}
           shippingFee={order.shippingFee}
           discount={order.discount}
           total={order.total}
@@ -166,6 +167,9 @@ export function OrderDetailView({
 
 type OrderTotalsProps = {
   subtotal: number;
+  /** Giảm giá mua kèm; bundles = các ưu đãi đã áp dụng (giỏ hàng / thanh toán) */
+  bundleDiscount?: number;
+  bundles?: AppliedBundle[];
   /** null/undefined => chưa tính được, hiện `shippingPendingLabel` (mặc định "Tính khi thanh toán") */
   shippingFee?: number | null;
   shippingPendingLabel?: string;
@@ -185,6 +189,8 @@ type OrderTotalsProps = {
 /** Bảng tạm tính / phí ship / giảm giá / tổng cộng (dùng ở giỏ hàng, thanh toán, chi tiết đơn) */
 export function OrderTotals({
   subtotal,
+  bundleDiscount = 0,
+  bundles = [],
   shippingFee,
   shippingPendingLabel,
   shippingHint,
@@ -203,6 +209,27 @@ export function OrderTotals({
         <dt>{t('cart.subtotal')}</dt>
         <dd>{formatPrice(subtotal)}</dd>
       </div>
+      {bundleDiscount > 0 && (
+        <div className="text-emerald-600">
+          <div className="flex justify-between">
+            <dt>{t('bundles.discountLine')}</dt>
+            <dd>-{formatPrice(bundleDiscount)}</dd>
+          </div>
+          {bundles.length > 0 && (
+            <ul className="mt-1 space-y-0.5 pl-3 text-xs text-emerald-700">
+              {bundles.map((b) => (
+                <li key={b.id} className="flex justify-between gap-2">
+                  <span className="min-w-0 truncate">
+                    {b.name}
+                    {b.sets > 1 && ` × ${b.sets}`}
+                  </span>
+                  <span>-{formatPrice(b.discount)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <div className="flex justify-between">
         <dt>
           {t('cart.shippingFee')}

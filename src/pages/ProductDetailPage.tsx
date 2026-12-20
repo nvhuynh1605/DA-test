@@ -8,6 +8,7 @@ import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
 import { ProductQa } from '../components/qa/ProductQa';
 import { ProductReviews } from '../components/review/ProductReviews';
+import { BundleDeals } from '../components/product/BundleDeals';
 import { FlashCountdown } from '../components/product/FlashCountdown';
 import { FlashSaleProgress } from '../components/product/FlashSaleProgress';
 import { ProductGallery } from '../components/product/ProductGallery';
@@ -296,6 +297,8 @@ export function ProductDetailPage() {
           </section>
         </div>
       </div>
+
+      <BundleDeals slug={product.slug} />
 
       {/* Đánh giá, hỏi đáp cần backend (dữ liệu mock không có) */}
       {API_URL && <ProductReviews slug={product.slug} />}

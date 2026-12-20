@@ -128,7 +128,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const clear = useCallback(async () => {
     if (serverMode) {
       await cartService.clear();
-      setServerCart({ items: [], totalQuantity: 0, subtotal: 0 });
+      setServerCart({ items: [], totalQuantity: 0, subtotal: 0, bundleDiscount: 0, bundles: [] });
       return;
     }
     setLocalItems([]);
@@ -148,6 +148,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         items: cart?.items ?? [],
         totalQuantity: cart?.totalQuantity ?? 0,
         subtotal: cart?.subtotal ?? 0,
+        bundleDiscount: cart?.bundleDiscount ?? 0,
+        bundles: cart?.bundles ?? [],
         isLoading: serverCart.isPending,
         ...actions,
       };
@@ -160,6 +162,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items,
       totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),
       subtotal: items.reduce((sum, item) => sum + item.lineTotal, 0),
+      bundleDiscount: 0,
+      bundles: [],
       isLoading: false,
       ...actions,
     };

@@ -1,11 +1,14 @@
 import { createContext, useContext } from 'react';
-import type { CartLine, Product, ProductVariant } from '../types';
+import type { AppliedBundle, CartLine, Product, ProductVariant } from '../types';
 
 export type CartContextValue = {
   items: CartLine[];
   totalQuantity: number;
   /** Tổng tiền các sản phẩm còn mua được */
   subtotal: number;
+  /** Giảm giá mua kèm (chỉ giỏ hàng trên server; giỏ của khách chưa đăng nhập = 0) */
+  bundleDiscount: number;
+  bundles: AppliedBundle[];
   /** true khi đang tải giỏ hàng từ server lần đầu */
   isLoading: boolean;
   /**

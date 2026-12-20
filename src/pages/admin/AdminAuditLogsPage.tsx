@@ -24,6 +24,8 @@ const ACTIONS: Record<string, string[]> = {
   flashSale: ['create', 'update', 'end', 'delete'],
   question: ['answer', 'delete'],
   review: ['delete'],
+  banner: ['create', 'update', 'reorder', 'delete'],
+  bundle: ['create', 'update', 'delete'],
   upload: ['image'],
   report: ['export'],
   user: ['role'],
@@ -76,6 +78,7 @@ export function AdminAuditLogsPage() {
       const scope = log.action.startsWith('return.') ? 'returns.status' : 'orders.status';
       return t(`${scope}.${String(value)}`, { defaultValue: String(value) });
     }
+    if (key === 'placement') return t(`admin.banners.placement.${String(value)}`, { defaultValue: String(value) });
     if (key === 'role') return t(`admin.users.role.${String(value)}`, { defaultValue: String(value) });
     if (key === 'permissions' && Array.isArray(value)) {
       return value

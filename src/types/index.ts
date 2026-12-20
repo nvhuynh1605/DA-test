@@ -103,14 +103,39 @@ export type ProductDetail = Omit<Product, 'categoryId'> & {
 
 export type ProductSort = 'newest' | 'price_asc' | 'price_desc' | 'best_selling' | 'rating';
 
-export type ProductSearchParams = {
-  category?: string;
-  q?: string;
+export type ProductSearchParams = ProductFilterParams & {
   sort?: ProductSort;
-  minPrice?: number;
-  maxPrice?: number;
   page?: number;
   size?: number;
+};
+
+/** Điều kiện lọc sản phẩm (cùng tham số cho danh sách và đếm facet) */
+export type ProductFilterParams = {
+  /** Slug danh mục, nhiều danh mục cách nhau dấu phẩy */
+  category?: string;
+  q?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  /** Đánh giá từ N sao */
+  rating?: number;
+  inStock?: boolean;
+  onSale?: boolean;
+  newArrival?: boolean;
+  /** Phân loại "Tên:Giá trị", vd: "Màu sắc:Đen" */
+  option?: string[];
+};
+
+/** Số sản phẩm theo từng lựa chọn lọc (mỗi nhóm bỏ điều kiện của chính nó) */
+export type ProductFacets = {
+  total: number;
+  categories: { slug: string; name: string; icon: string; count: number }[];
+  /** Giá thấp / cao nhất (bỏ điều kiện giá); null khi không có sản phẩm */
+  price: { min: number; max: number } | null;
+  ratings: { min: number; count: number }[];
+  inStock: number;
+  onSale: number;
+  newArrival: number;
+  options: { name: string; values: { value: string; count: number }[] }[];
 };
 
 /** Kết quả phân trang (page bắt đầu từ 1) */
@@ -232,13 +257,75 @@ export type CartLine = {
   /** false: sản phẩm ngừng bán / không đủ hàng => không thanh toán được */
   available: boolean;
   lineTotal: number;
+  /** Tiền giảm mua kèm của dòng (đã gồm trong Cart.bundleDiscount) */
+  bundleDiscount?: number;
 };
 
 export type Cart = {
   items: CartLine[];
   totalQuantity: number;
-  /** Chỉ tính các dòng còn mua được */
+  /** Chỉ tính các dòng còn mua được (chưa trừ giảm mua kèm) */
   subtotal: number;
+  /** Tổng giảm mua kèm; tiền hàng phải trả = subtotal − bundleDiscount */
+  bundleDiscount?: number;
+  bundles?: AppliedBundle[];
+};
+
+// ------------------------------------------------------------------ Mua kèm giảm giá
+
+export type BundleDiscountType = 'PERCENT' | 'AMOUNT';
+export type BundleStatus = 'HIDDEN' | 'SCHEDULED' | 'LIVE' | 'EXPIRED';
+
+/** Ưu đãi mua kèm đã áp dụng trong giỏ / đơn */
+export type AppliedBundle = { id: string; name: string; sets: number; discount: number };
+
+/** Một sản phẩm trong bộ (trang chi tiết): kèm phân loại để chọn ngay trong khối mua kèm */
+export type BundleItem = {
+  product: Product;
+  stock: number;
+  /** Tên thuộc tính phân loại; rỗng = không có phân loại */
+  options: string[];
+  variants: ProductVariant[];
+};
+
+export type Bundle = {
+  id: string;
+  name: string;
+  discountType: BundleDiscountType;
+  discountValue: number;
+  endsAt?: string | null;
+  items: BundleItem[];
+  /** Tổng giá 1 bộ theo giá đang bán (phân loại rẻ nhất) */
+  price: number;
+  /** Giá 1 bộ khi mua kèm */
+  bundlePrice: number;
+};
+
+export type AdminBundle = {
+  id: string;
+  name: string;
+  discountType: BundleDiscountType;
+  discountValue: number;
+  active: boolean;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  status: BundleStatus;
+  products: Product[];
+  /** Tổng giá hiện tại của 1 bộ (chưa flash sale) và giá sau giảm */
+  regularPrice: number;
+  bundlePrice: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type BundlePayload = {
+  name: string;
+  discountType: BundleDiscountType;
+  discountValue: number;
+  productIds: string[];
+  active: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
 };
 
 // ------------------------------------------------------------------ Đơn hàng
@@ -261,6 +348,8 @@ export type OrderItem = {
   lineTotal: number;
   /** Mua với giá flash sale */
   flashSale?: boolean;
+  /** Phần giảm mua kèm của dòng */
+  bundleDiscount?: number;
 };
 
 export type CustomerRef = { id: string; fullName: string; email: string };
@@ -284,6 +373,8 @@ export type Order = {
   shipping: { recipientName: string; phone: string; address: string; note?: string | null };
   items: OrderItem[];
   subtotal: number;
+  /** Giảm giá mua kèm */
+  bundleDiscount?: number;
   shippingFee: number;
   discount: number;
   /** Điểm thưởng đã dùng và số tiền được giảm nhờ đó */
@@ -332,6 +423,9 @@ export type OrderSummary = {
 
 export type Quote = {
   subtotal: number;
+  /** Giảm giá mua kèm và các ưu đãi đã áp dụng */
+  bundleDiscount: number;
+  bundles: AppliedBundle[];
   /** Đang là 0 khi shippingPending */
   shippingFee: number;
   shippingZone?: ShippingZone | null;
@@ -1086,4 +1180,44 @@ export type ReportInventory = {
   uncostedUnits: number;
   runningOut: ReportInventoryRow[];
   slowMovers: ReportInventoryRow[];
+};
+
+// ------------------------------------------------------------------ Banner trang chủ
+
+/** HERO = carousel đầu trang chủ; HOME_MIDDLE = dải banner giữa trang */
+export type BannerPlacement = 'HERO' | 'HOME_MIDDLE';
+/** Màu chữ đè lên ảnh; NONE = ảnh đã có sẵn chữ */
+export type BannerTextStyle = 'LIGHT' | 'DARK' | 'NONE';
+export type BannerStatus = 'LIVE' | 'SCHEDULED' | 'HIDDEN' | 'EXPIRED';
+
+/** Nội dung hiển thị của 1 banner (dùng chung cho trang chủ và xem trước khi soạn) */
+export type BannerContent = {
+  title: string;
+  subtitle?: string | null;
+  imageUrl: string;
+  mobileImageUrl?: string | null;
+  /** "/products?..." (trong cửa hàng) hoặc https://... */
+  linkUrl?: string | null;
+  buttonText?: string | null;
+  textStyle: BannerTextStyle;
+};
+
+export type Banner = BannerContent & { id: string; placement: BannerPlacement };
+
+export type AdminBanner = Banner & {
+  position: number;
+  active: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  status: BannerStatus;
+  clicks: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type BannerPayload = BannerContent & {
+  placement: BannerPlacement;
+  active: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
 };

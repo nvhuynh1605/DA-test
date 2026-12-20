@@ -2,28 +2,52 @@
  * Danh mục + sản phẩm (API công khai). Chưa có VITE_API_URL => lọc/sắp xếp trên dữ liệu mock.
  *
  *   GET /categories
- *   GET /products?category=&q=&sort=&minPrice=&maxPrice=&page=&size=
+ *   GET /products?category=a,b&q=&sort=&minPrice=&maxPrice=&rating=&inStock=&onSale=&newArrival=&option=&page=&size=
+ *   GET /products/facets?(cùng tham số lọc)
  *   GET /products/featured?limit=
  *   GET /products/{slug}
  *   GET /products/{slug}/related?limit=
+ *   GET /products/{slug}/bundles
  *   GET /products/by-slugs?slugs=a,b
  */
 import { categories as mockCategories, featuredProducts as mockProducts } from '../data/mock';
 import { API_URL, apiRequest, delay, toQueryString } from '../lib/api';
 import { foldVietnamese } from '../lib/format';
-import type { Category, Page, Product, ProductDetail, ProductSearchParams } from '../types';
+import type {
+  Bundle,
+  Category,
+  Page,
+  Product,
+  ProductDetail,
+  ProductFacets,
+  ProductFilterParams,
+  ProductSearchParams,
+} from '../types';
 
 const normalize = foldVietnamese;
 
-function mockSearch({ category, q, sort = 'newest', minPrice, maxPrice, page = 1, size = 12 }: ProductSearchParams) {
-  const categoryId = mockCategories.find((c) => c.slug === category)?.id;
-  let items = mockProducts.filter(
+/** Sản phẩm mock khớp bộ lọc (mock không có tồn kho / phân loại: "còn hàng" luôn đúng, lọc phân loại => rỗng) */
+function mockFilter(
+  { category, q, minPrice, maxPrice, rating, onSale, newArrival, option }: ProductFilterParams,
+  skip: Partial<Record<'category' | 'price' | 'rating' | 'onSale' | 'newArrival', boolean>> = {},
+) {
+  const slugs = category ? category.split(',') : [];
+  const ids = new Set(mockCategories.filter((c) => slugs.includes(c.slug)).map((c) => c.id));
+  return mockProducts.filter(
     (p) =>
-      (!category || p.categoryId === categoryId) &&
+      (skip.category || slugs.length === 0 || ids.has(p.categoryId)) &&
       (!q || normalize(p.name).includes(normalize(q))) &&
-      (minPrice === undefined || p.price >= minPrice) &&
-      (maxPrice === undefined || p.price <= maxPrice),
+      (skip.price || minPrice === undefined || p.price >= minPrice) &&
+      (skip.price || maxPrice === undefined || p.price <= maxPrice) &&
+      (skip.rating || rating === undefined || p.rating >= rating) &&
+      (skip.onSale || !onSale || (p.originalPrice ?? 0) > p.price) &&
+      (skip.newArrival || !newArrival || Boolean(p.isNew)) &&
+      !option?.length,
   );
+}
+
+function mockSearch({ sort = 'newest', page = 1, size = 12, ...filter }: ProductSearchParams) {
+  let items = mockFilter(filter);
   const comparators: Record<string, (a: Product, b: Product) => number> = {
     newest: () => 0,
     price_asc: (a, b) => a.price - b.price,
@@ -40,6 +64,27 @@ function mockSearch({ category, q, sort = 'newest', minPrice, maxPrice, page = 1
     totalPages: Math.max(1, Math.ceil(items.length / size)),
   };
   return result;
+}
+
+function mockFacets(filter: ProductFilterParams): ProductFacets {
+  const byCategory = mockFilter(filter, { category: true });
+  const byPrice = mockFilter(filter, { price: true }).map((p) => p.price);
+  const byRating = mockFilter(filter, { rating: true });
+  return {
+    total: mockFilter(filter).length,
+    categories: mockCategories.map((c) => ({
+      slug: c.slug,
+      name: c.name,
+      icon: c.icon,
+      count: byCategory.filter((p) => p.categoryId === c.id).length,
+    })),
+    price: byPrice.length ? { min: Math.min(...byPrice), max: Math.max(...byPrice) } : null,
+    ratings: [4, 3].map((min) => ({ min, count: byRating.filter((p) => p.rating >= min).length })),
+    inStock: mockFilter(filter).length,
+    onSale: mockFilter({ ...filter, onSale: true }, { onSale: false }).length,
+    newArrival: mockFilter({ ...filter, newArrival: true }).length,
+    options: [],
+  };
 }
 
 export const catalogService = {
@@ -59,6 +104,12 @@ export const catalogService = {
     return mockSearch(params);
   },
 
+  /** Số sản phẩm theo từng lựa chọn lọc + khoảng giá (cùng tham số lọc với search) */
+  async facets(params: ProductFilterParams): Promise<ProductFacets> {
+    if (API_URL) return apiRequest<ProductFacets>(`/products/facets${toQueryString(params)}`);
+    return mockFacets(params);
+  },
+
   /** Sản phẩm liên quan: cùng danh mục, bán chạy trước */
   async related(slug: string, limit = 8): Promise<Product[]> {
     if (API_URL)
@@ -68,6 +119,12 @@ export const catalogService = {
       .filter((p) => p.slug !== slug)
       .sort((a, b) => Number(b.categoryId === current?.categoryId) - Number(a.categoryId === current?.categoryId))
       .slice(0, limit);
+  },
+
+  /** Ưu đãi mua kèm đang áp dụng có sản phẩm này (mock: không có) */
+  async bundles(slug: string): Promise<Bundle[]> {
+    if (API_URL) return apiRequest<Bundle[]>(`/products/${encodeURIComponent(slug)}/bundles`);
+    return [];
   },
 
   /** Nhiều sản phẩm theo slug, giữ nguyên thứ tự (sản phẩm không còn bán bị bỏ qua) */

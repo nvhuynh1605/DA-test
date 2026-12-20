@@ -1,6 +1,11 @@
 /** API quản trị — chỉ tài khoản ADMIN */
 import { apiDownload, apiRequest, apiSend, apiUpload, toQueryString } from '../lib/api';
 import type {
+  AdminBanner,
+  AdminBundle,
+  BundlePayload,
+  BannerPayload,
+  BannerPlacement,
   ProductImportResult,
   AdminCategory,
   AdminCategoryPayload,
@@ -54,6 +59,15 @@ export const adminService = {
     apiUpload<ProductImportResult>(`/admin/products/import?dryRun=${dryRun}`, file),
   /** Tải ảnh sản phẩm (JPEG/PNG/WebP ≤ 5 MB) => đường dẫn để gắn vào sản phẩm */
   uploadImage: (file: File) => apiUpload<{ url: string }>('/admin/uploads/images', file),
+
+  // Banner trang chủ (quyền CONTENT)
+  banners: () => apiRequest<AdminBanner[]>('/admin/banners'),
+  createBanner: (payload: BannerPayload) => apiSend<AdminBanner>('POST', '/admin/banners', payload),
+  updateBanner: (id: string, payload: BannerPayload) => apiSend<AdminBanner>('PUT', `/admin/banners/${id}`, payload),
+  deleteBanner: (id: string) => apiSend<void>('DELETE', `/admin/banners/${id}`),
+  reorderBanners: (placement: BannerPlacement, ids: string[]) =>
+    apiSend<AdminBanner[]>('PUT', '/admin/banners/order', { placement, ids }),
+  uploadBannerImage: (file: File) => apiUpload<{ url: string }>('/admin/banners/images', file),
   createProduct: (payload: AdminProductPayload) => apiSend<AdminProduct>('POST', '/admin/products', payload),
   updateProduct: (id: string, payload: AdminProductPayload) =>
     apiSend<AdminProduct>('PUT', `/admin/products/${id}`, payload),
@@ -99,6 +113,14 @@ export const adminService = {
   /** Kết thúc sớm flash sale đang diễn ra */
   endFlashSale: (id: string) => apiSend<AdminFlashSale>('POST', `/admin/flash-sales/${id}/end`),
   deleteFlashSale: (id: string) => apiSend<void>('DELETE', `/admin/flash-sales/${id}`),
+
+  // Mua kèm giảm giá (quyền PROMOTIONS)
+  bundles: () => apiRequest<AdminBundle[]>('/admin/bundles'),
+  createBundle: (payload: BundlePayload) => apiSend<AdminBundle>('POST', '/admin/bundles', payload),
+  updateBundle: (id: string, payload: BundlePayload) => apiSend<AdminBundle>('PUT', `/admin/bundles/${id}`, payload),
+  setBundleActive: (id: string, active: boolean) =>
+    apiSend<AdminBundle>('PATCH', `/admin/bundles/${id}/active`, { active }),
+  deleteBundle: (id: string) => apiSend<void>('DELETE', `/admin/bundles/${id}`),
 
   payments: (params: { result?: PaymentResult; page?: number; size?: number }) =>
     apiRequest<Page<PaymentTransaction>>(`/admin/payments${toQueryString(params)}`),
