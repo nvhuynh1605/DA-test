@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Input, Modal, Radio, Select, Table, Tag } from 'antd';
+import { SafetyCertificateOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Input, Modal, Popconfirm, Radio, Select, Table, Tag } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { LoadError } from '../../components/ui/LoadError';
 import { useAuth } from '../../contexts/auth-context';
@@ -52,6 +53,15 @@ export function AdminUsersPage() {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'staff-roles'] });
       void message.success(t('admin.users.roleChanged'));
       setEditing(null);
+    },
+    onError: (err) => void message.error(getErrorMessage(err, t)),
+  });
+
+  const resetTwoFactor = useMutation({
+    mutationFn: (u: AdminUser) => adminService.resetTwoFactor(u.id),
+    onSuccess: (_, u) => {
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] });
+      void message.success(t('admin.users.twoFactorReset', { name: u.fullName }));
     },
     onError: (err) => void message.error(getErrorMessage(err, t)),
   });
@@ -113,6 +123,11 @@ export function AdminUsersPage() {
             render: (_, u) => (
               <>
                 <Tag color={ROLE_COLOR[u.role]}>{t(`admin.users.role.${u.role}`)}</Tag>
+                {u.twoFactorEnabled && (
+                  <Tag color="green" icon={<SafetyCertificateOutlined />}>
+                    2FA
+                  </Tag>
+                )}
                 {u.staffRoleName && <p className="mt-1 text-xs text-slate-500">{u.staffRoleName}</p>}
               </>
             ),
@@ -126,16 +141,32 @@ export function AdminUsersPage() {
           {
             title: t('admin.actions'),
             key: 'actions',
-            width: 140,
+            width: 160,
             render: (_, u) =>
               u.id !== me?.id && (
-                <Button
-                  size="small"
-                  onClick={() => openEditor(u)}
-                  aria-label={t('admin.users.changeRoleFor', { name: u.fullName })}
-                >
-                  {t('admin.users.changeRole')}
-                </Button>
+                <div className="flex flex-col items-start gap-1">
+                  <Button
+                    size="small"
+                    onClick={() => openEditor(u)}
+                    aria-label={t('admin.users.changeRoleFor', { name: u.fullName })}
+                  >
+                    {t('admin.users.changeRole')}
+                  </Button>
+                  {u.twoFactorEnabled && (
+                    <Popconfirm
+                      title={t('admin.users.resetTwoFactorConfirm', { name: u.fullName })}
+                      description={t('admin.users.resetTwoFactorHint')}
+                      okText={t('common.actions.confirm')}
+                      cancelText={t('common.actions.cancel')}
+                      okButtonProps={{ danger: true }}
+                      onConfirm={() => resetTwoFactor.mutateAsync(u).catch(() => undefined)}
+                    >
+                      <Button size="small" danger type="link" className="px-0">
+                        {t('admin.users.resetTwoFactor')}
+                      </Button>
+                    </Popconfirm>
+                  )}
+                </div>
               ),
           },
         ]}

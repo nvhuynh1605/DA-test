@@ -19,8 +19,7 @@ function GoogleLogin({ mode }: { mode: 'login' | 'register' }) {
   // Thành công => AuthLayout tự chuyển hướng về trang trước đó (như đăng nhập bằng mật khẩu)
   const onCredential = async (credential: string) => {
     try {
-      await loginWithGoogle(credential);
-      void message.success(t('auth.login.success'));
+      if (await loginWithGoogle(credential)) void message.success(t('auth.login.success'));
     } catch (error) {
       // vd: email đã có tài khoản chưa liên kết Google => backend hướng dẫn cách liên kết
       void message.error({ content: getErrorMessage(error, t), duration: 8 });

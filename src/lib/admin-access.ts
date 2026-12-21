@@ -18,6 +18,7 @@ export const ADMIN_SECTIONS: { path: string; access: AdminAccess }[] = [
   { path: ROUTES.adminCoupons, access: 'PROMOTIONS' },
   { path: ROUTES.adminFlashSales, access: 'PROMOTIONS' },
   { path: ROUTES.adminBundles, access: 'PROMOTIONS' },
+  { path: ROUTES.adminCartReminders, access: 'PROMOTIONS' },
   { path: ROUTES.adminReturns, access: 'RETURNS' },
   { path: ROUTES.adminQuestions, access: 'CONTENT' },
   { path: ROUTES.adminBanners, access: 'CONTENT' },

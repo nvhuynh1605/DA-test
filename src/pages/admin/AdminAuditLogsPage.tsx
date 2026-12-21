@@ -26,9 +26,10 @@ const ACTIONS: Record<string, string[]> = {
   review: ['delete'],
   banner: ['create', 'update', 'reorder', 'delete'],
   bundle: ['create', 'update', 'delete'],
+  cartReminder: ['settings', 'run'],
   upload: ['image'],
   report: ['export'],
-  user: ['role'],
+  user: ['role', 'reset2fa'],
   staffRole: ['create', 'update', 'delete'],
 };
 

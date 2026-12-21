@@ -5,6 +5,7 @@ import { App, Button, Input, Popconfirm, Result, Skeleton } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useParams } from 'react-router';
 import { OrderDetailView } from '../components/order/OrderDetailView';
+import { ReorderButton } from '../components/order/ReorderButton';
 import { OrderReturns } from '../components/returns/OrderReturns';
 import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
@@ -86,6 +87,9 @@ export function OrderDetailPage() {
     return <LoadError error={error} onRetry={() => void refetch()} />;
   }
 
+  // Mua lại: đơn đã xong (đã giao / đã huỷ)
+  const canReorder = order.status === 'DELIVERED' || order.status === 'CANCELLED';
+
   return (
     <PageContainer className="max-w-4xl">
       {justPlaced && (
@@ -101,28 +105,33 @@ export function OrderDetailPage() {
         <OrderDetailView
           order={order}
           actions={
-            order.cancellable && (
-              <Popconfirm
-                title={t('orders.cancelConfirm')}
-                description={
-                  <Input.TextArea
-                    rows={2}
-                    maxLength={500}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    placeholder={t('orders.cancelReasonPlaceholder')}
-                    className="mt-2 w-64"
-                  />
-                }
-                onConfirm={() => cancel.mutateAsync().catch(() => undefined)}
-                okText={t('orders.cancel')}
-                cancelText={t('common.actions.back')}
-                okButtonProps={{ danger: true }}
-              >
-                <Button danger loading={cancel.isPending}>
-                  {t('orders.cancel')}
-                </Button>
-              </Popconfirm>
+            (canReorder || order.cancellable) && (
+              <>
+                {canReorder && <ReorderButton code={order.code} total={order.items.length} />}
+                {order.cancellable && (
+                  <Popconfirm
+                    title={t('orders.cancelConfirm')}
+                    description={
+                      <Input.TextArea
+                        rows={2}
+                        maxLength={500}
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        placeholder={t('orders.cancelReasonPlaceholder')}
+                        className="mt-2 w-64"
+                      />
+                    }
+                    onConfirm={() => cancel.mutateAsync().catch(() => undefined)}
+                    okText={t('orders.cancel')}
+                    cancelText={t('common.actions.back')}
+                    okButtonProps={{ danger: true }}
+                  >
+                    <Button danger loading={cancel.isPending}>
+                      {t('orders.cancel')}
+                    </Button>
+                  </Popconfirm>
+                )}
+              </>
             )
           }
         />

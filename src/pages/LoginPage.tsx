@@ -32,8 +32,8 @@ export function LoginPage() {
   // Đăng nhập thành công => AuthLayout tự chuyển hướng về trang trước đó
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await login(values);
-      void message.success(t('auth.login.success'));
+      // null: tài khoản bật xác thực 2 lớp => AuthLayout hiện bước nhập mã
+      if (await login(values)) void message.success(t('auth.login.success'));
     } catch (error) {
       void message.error(getErrorMessage(error, t));
     }

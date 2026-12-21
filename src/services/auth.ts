@@ -11,7 +11,7 @@
  *   POST /newsletter            body: { email }        -> 204
  */
 import { API_URL, apiRequest, apiSend, delay } from '../lib/api';
-import type { AuthResponse, LoginPayload, RegisterPayload, User } from '../types';
+import type { AuthResponse, LoginPayload, ReferralInvite, RegisterPayload, User } from '../types';
 
 function mockAuthResponse(user: Omit<User, 'id'>): AuthResponse {
   return {
@@ -31,6 +31,16 @@ export const authService = {
     if (API_URL) return apiSend<AuthResponse>('POST', '/auth/register', payload);
     await delay(1000);
     return mockAuthResponse({ fullName: payload.fullName, email: payload.email, phone: payload.phone });
+  },
+
+  /** Kiểm tra mã giới thiệu (trang đăng ký) — mã sai => 404 */
+  referralInvite(code: string): Promise<ReferralInvite> {
+    return apiRequest<ReferralInvite>(`/referrals/${encodeURIComponent(code)}`);
+  },
+
+  /** Bước 2 khi tài khoản bật xác thực 2 lớp: mã 6 số hoặc mã khôi phục */
+  loginTwoFactor(challengeToken: string, code: string): Promise<AuthResponse> {
+    return apiSend<AuthResponse>('POST', '/auth/login/2fa', { challengeToken, code });
   },
 
   /** Đăng nhập bằng ID token Google (cần backend) */

@@ -181,6 +181,10 @@ export type User = {
   staffRoleName?: string | null;
   /** Quyền quản trị: ADMIN có tất cả, STAFF theo vai trò — chỉ để ẩn/hiện giao diện, backend luôn kiểm tra lại */
   permissions?: Permission[];
+  /** Nhận lời nhắc khi để quên giỏ hàng */
+  cartReminders?: boolean;
+  /** Đã bật xác thực 2 lớp */
+  twoFactorEnabled?: boolean;
 };
 
 export type LoginPayload = {
@@ -194,12 +198,20 @@ export type RegisterPayload = {
   email: string;
   phone: string;
   password: string;
+  /** Mã giới thiệu của người mời (mã sai => backend bỏ qua) */
+  referralCode?: string | null;
 };
 
 export type AuthResponse = {
   user: User;
   accessToken: string;
+  /** Tài khoản bật xác thực 2 lớp: chưa có user / token — gửi mã kèm challengeToken tới /auth/login/2fa */
+  twoFactor?: TwoFactorChallenge | null;
 };
+
+export type TwoFactorChallenge = { challengeToken: string; expiresIn: number };
+
+export type TwoFactorStatus = { enabled: boolean; enabledAt: string | null; recoveryCodesLeft: number };
 
 export type UpdateProfilePayload = { fullName: string; phone: string };
 /** currentPassword bỏ trống khi tài khoản (Google) chưa có mật khẩu */
@@ -259,6 +271,19 @@ export type CartLine = {
   lineTotal: number;
   /** Tiền giảm mua kèm của dòng (đã gồm trong Cart.bundleDiscount) */
   bundleDiscount?: number;
+};
+
+export type ReorderIssueReason = 'UNAVAILABLE' | 'VARIANT_UNAVAILABLE' | 'OUT_OF_STOCK' | 'PARTIAL';
+
+/** Kết quả "Mua lại" 1 đơn cũ */
+export type ReorderResult = {
+  cart: Cart;
+  /** Số dòng của đơn cũ đã thêm (đủ hoặc 1 phần) vào giỏ */
+  addedLines: number;
+  /** slug = null: sản phẩm đã bị xoá */
+  issues: { name: string; slug: string | null; reason: ReorderIssueReason; requested: number; added: number }[];
+  /** Giá trong giỏ (đã tính flash sale) khác giá lúc mua */
+  priceChanges: { name: string; oldPrice: number; newPrice: number }[];
 };
 
 export type Cart = {
@@ -462,7 +487,7 @@ export type PlaceOrderPayload = AddressLocation & {
 export type PointTransaction = {
   id: string;
   /** CLAWBACK: thu hồi điểm đã tích khi hàng được trả lại hoàn tiền */
-  type: 'EARN' | 'REDEEM' | 'REFUND' | 'CLAWBACK';
+  type: 'EARN' | 'REDEEM' | 'REFUND' | 'CLAWBACK' | 'REFERRAL';
   /** > 0: cộng, < 0: trừ */
   points: number;
   balanceAfter: number;
@@ -694,6 +719,8 @@ export type AdminUser = {
   staffRoleId?: string | null;
   staffRoleName?: string | null;
   createdAt: string;
+  /** Đã bật xác thực 2 lớp */
+  twoFactorEnabled?: boolean;
 };
 
 export type StaffRole = {
@@ -886,7 +913,7 @@ export type FlashSalePayload = {
 
 // ------------------------------------------------------------------ Thông báo
 
-export type NotificationType = 'ORDER' | 'RETURN' | 'STOCK' | 'QUESTION';
+export type NotificationType = 'ORDER' | 'RETURN' | 'STOCK' | 'QUESTION' | 'CART' | 'REFERRAL';
 
 export type AppNotification = {
   id: string;
@@ -1221,3 +1248,64 @@ export type BannerPayload = BannerContent & {
   startsAt: string | null;
   endsAt: string | null;
 };
+
+// ---------------------------------------------------------------- Nhắc giỏ hàng bỏ quên (quản trị)
+
+export type CartReminderSettings = {
+  enabled: boolean;
+  /** Giỏ không đổi bao nhiêu giờ thì nhắc (1–72) */
+  delayHours: number;
+  /** Voucher gửi kèm (tự lưu vào ví của khách); null = không kèm */
+  coupon: { id: string; code: string; description?: string | null; status: CouponStatus } | null;
+  updatedAt: string;
+};
+
+export type CartReminderSettingsPayload = { enabled: boolean; delayHours: number; couponId: string | null };
+
+export type CartReminderStats = {
+  days: number;
+  sent: number;
+  /** Lời nhắc mà khách đặt hàng trong 7 ngày sau đó */
+  recovered: number;
+  recoveredRevenue: number;
+  recoveryRate: number;
+};
+
+export type CartReminderRow = {
+  id: number;
+  customerName: string;
+  email: string;
+  itemCount: number;
+  cartValue: number;
+  couponCode: string | null;
+  sentAt: string;
+  /** null: khách chưa đặt hàng */
+  orderCode: string | null;
+  orderTotal: number | null;
+  recoveredAt: string | null;
+};
+
+// ---------------------------------------------------------------- Giới thiệu bạn bè
+
+export type ReferralStatus = 'PENDING' | 'REWARDED' | 'LIMITED';
+
+export type ReferralSummary = {
+  /** false: chương trình (hoặc điểm thưởng) đang tắt */
+  enabled: boolean;
+  code: string | null;
+  referrerPoints: number;
+  refereePoints: number;
+  monthlyCap: number;
+  invited: number;
+  completed: number;
+  pointsEarned: number;
+  friends: {
+    name: string;
+    joinedAt: string;
+    status: ReferralStatus;
+    pointsEarned: number;
+    rewardedAt: string | null;
+  }[];
+};
+
+export type ReferralInvite = { referrerName: string; refereePoints: number };

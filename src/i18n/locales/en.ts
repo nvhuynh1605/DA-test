@@ -57,6 +57,7 @@ export const en: Translation = {
 
   product: {
     related: 'Related products',
+    boughtTogether: 'Frequently bought together',
     variant: 'Variant',
     priceFrom: 'From {{value}}',
     chooseOptions: 'Choose options',
@@ -106,6 +107,11 @@ export const en: Translation = {
     noDescription: 'No description yet.',
     notFound: 'Product not found',
     notFoundDescription: "This product doesn't exist or is no longer sold.",
+    share: {
+      button: 'Share',
+      label: 'Share this product',
+      copied: 'Link copied — paste it into Facebook, Zalo... to show the image and price',
+    },
     youSave: 'You save {{value}}',
     gallery: 'Product images',
     imageN: 'Image {{n}}',
@@ -170,6 +176,7 @@ export const en: Translation = {
     title: 'Shopping cart',
     empty: 'Your cart is empty',
     emptyHint: 'Thousands of great deals are waiting for you.',
+    boughtTogether: 'Customers who bought these also bought',
     itemCount: '{{count}} items',
     unitPrice: 'Unit price',
     unavailable: 'Not enough stock or no longer sold',
@@ -240,6 +247,36 @@ export const en: Translation = {
     },
   },
 
+  pwa: {
+    offline: 'You are offline — some features are unavailable for now.',
+    backOnline: 'Back online',
+    install: 'Install the DAT app',
+    installed: 'DAT has been installed on your device',
+  },
+  referral: {
+    title: 'Refer a friend',
+    description:
+      'Share your link: your friend gets {{referee}} points and you get {{referrer}} points when their first order is delivered.',
+    yourCode: 'Your code',
+    copyCode: 'Copy referral code',
+    codeCopied: 'Referral code copied',
+    link: 'Referral link',
+    copyLink: 'Copy',
+    linkCopied: 'Referral link copied',
+    share: 'Share',
+    shareText: 'Sign up at DAT with this link to get {{points}} bonus points on your first order!',
+    cap: 'You can be rewarded for up to {{count}} friends per month.',
+    stats: { invited: 'Signed up', completed: 'Ordered', points: 'Points earned' },
+    friends: 'Invited friends',
+    joined: 'Joined {{date}}',
+    status: { PENDING: 'Awaiting first order', REWARDED: '+{{points}} points', LIMITED: 'Monthly limit reached' },
+    showAll: 'Show all ({{count}})',
+    showLess: 'Show less',
+    invite: {
+      title: '{{name}} invited you to shop at DAT',
+      description: 'Sign up now — get {{points}} extra points when your first order is delivered.',
+    },
+  },
   orders: {
     title: 'My orders',
     empty: "You haven't placed any orders yet",
@@ -271,6 +308,22 @@ export const en: Translation = {
     cancelReasonPlaceholder: 'Reason (optional)',
     cancelled: 'Order cancelled',
     cancelReason: 'Cancellation reason: {{reason}}',
+    reorder: {
+      button: 'Buy again',
+      added: 'Added {{count}} item(s) to your cart',
+      partialTitle: 'Added {{added}} of {{total}} items to your cart',
+      noneTitle: 'Nothing could be added',
+      issuesTitle: 'Not added',
+      priceTitle: 'Price changed since your purchase',
+      viewCart: 'View cart',
+      viewProduct: 'View product',
+      reason: {
+        UNAVAILABLE: 'No longer sold',
+        VARIANT_UNAVAILABLE: 'The option you bought is gone — pick another on the product page',
+        OUT_OF_STOCK: 'Out of stock (or your cart already has the maximum)',
+        PARTIAL: 'Only {{added}} of {{requested}} available',
+      },
+    },
     rateProduct: 'Review',
     history: {
       title: 'Order history',
@@ -295,6 +348,38 @@ export const en: Translation = {
   },
 
   account: {
+    twoFactor: {
+      title: 'Two-factor authentication',
+      on: 'On',
+      off: 'Off',
+      hint: 'When signing in you will also need a 6-digit code from an authenticator app on your phone — a stolen password alone is not enough.',
+      enable: 'Turn on two-factor',
+      setupTitle: 'Turn on two-factor authentication',
+      step1:
+        '1. Install an authenticator app (Google Authenticator, Authy, Microsoft Authenticator...) and scan the QR code:',
+      manual: "Can't scan? Enter this key in the app:",
+      step2: '2. Enter the 6-digit code shown in the app:',
+      confirm: 'Verify and turn on',
+      enabled: 'Two-factor authentication is on',
+      disabled: 'Two-factor authentication is off',
+      since: 'On since {{date}}',
+      codesLeft: '{{count}} unused recovery code(s) left',
+      lowCodes: 'You are running out of recovery codes — generate new ones and save them.',
+      regenerate: 'New recovery codes',
+      regenerateTitle: 'Generate new recovery codes',
+      disable: 'Turn off two-factor',
+      disableTitle: 'Turn off two-factor authentication',
+      enterCode: 'Enter the 6-digit code from your authenticator app (or a recovery code) to continue.',
+      codeLabel: 'Verification code',
+      codesTitle: 'Recovery codes',
+      codesHint:
+        'Keep these codes somewhere safe. If you lose your phone, use one to sign in (each works once). They are shown only now.',
+      copy: 'Copy',
+      copied: 'Recovery codes copied',
+      download: 'Download',
+      fileHeader: 'DAT recovery codes — {{email}}',
+      saved: "I've saved them",
+    },
     sessions: {
       title: 'Sessions',
       hint: 'Forgot to sign out on another computer or think your account is compromised? Sign out on every other device — this one stays signed in. Changing your password does this too.',
@@ -509,6 +594,17 @@ export const en: Translation = {
       registerLink: 'Sign up',
       success: 'Signed in successfully!',
     },
+    twoFactor: {
+      title: 'Two-factor authentication',
+      hint: 'Open your authenticator app (Google Authenticator, Authy...) and enter the 6-digit code.',
+      recoveryHint: 'Enter one of the recovery codes you saved when enabling two-factor. Each code works once.',
+      codeLabel: '6-digit code',
+      recoveryLabel: 'Recovery code',
+      submit: 'Verify',
+      useRecovery: 'Use a recovery code',
+      useApp: 'Use the app code',
+      back: 'Sign in with another account',
+    },
     register: {
       title: 'Create an account',
       subtitle: 'Sign up and get 15% off your first order.',
@@ -546,12 +642,54 @@ export const en: Translation = {
     backToShop: 'Back to shop',
     forbiddenTitle: 'Access denied',
     forbiddenDescription: 'This page is for admins and staff only.',
+    twoFactorHint: {
+      title: 'Turn on two-factor authentication for your admin account',
+      description: 'Admin accounts are prime targets — require a 6-digit code from your phone when signing in.',
+      action: 'Turn it on',
+    },
     noPermission: {
       title: "You don't have permission to view this page",
       description: 'Your role has not been granted this permission. Contact an admin if you need access.',
     },
     actions: 'Actions',
     all: 'All',
+    cartReminders: {
+      description: 'Automatically remind customers who left items in their cart',
+      intro:
+        'Carts left unchanged past the waiting time get one in-app and browser notification (if enabled). At most 1 reminder per customer every 7 days; carts older than 7 days are skipped; customers can opt out on the Notifications page. Checked every 15 minutes.',
+      run: 'Run now',
+      ran: 'Sent {{count}} reminder(s)',
+      settings: 'Settings',
+      enabled: 'Enable cart reminders',
+      delayHours: 'Remind after',
+      delayHint: 'Counted from the last cart change (1–72 hours)',
+      delayRequired: 'Please enter the waiting time',
+      hours: 'hours',
+      coupon: 'Attached voucher',
+      couponHint: "Saved to the customer's voucher wallet. Only collectible, valid vouchers are listed.",
+      noCoupon: 'No voucher',
+      saved: 'Settings saved',
+      stats: {
+        title: 'Performance',
+        days: '{{count}} days',
+        sent: 'Reminders sent',
+        recovered: 'Recovered carts',
+        rate: 'Recovery rate',
+        revenue: 'Recovered revenue',
+        hint: 'Recovered cart: the customer placed an order within 7 days of the reminder.',
+      },
+      empty: 'No reminders sent yet',
+      table: {
+        customer: 'Customer',
+        cart: 'Cart',
+        items: '{{count}} item(s)',
+        coupon: 'Voucher',
+        sentAt: 'Sent at',
+        result: 'Result',
+        recovered: 'Ordered {{code}}',
+        pending: 'Not ordered yet',
+      },
+    },
     bundles: {
       description: 'Customers who buy every product in a bundle get a discount right in their cart',
       intro:
@@ -743,6 +881,7 @@ export const en: Translation = {
       auditLogs: 'Audit log',
       banners: 'Home banners',
       bundles: 'Bundle deals',
+      cartReminders: 'Cart reminders',
     },
     dashboard: {
       revenue: 'Revenue',
@@ -1174,6 +1313,10 @@ export const en: Translation = {
       joinedAt: 'Joined',
       changeRole: 'Change role',
       changeRoleFor: 'Change role of {{name}}',
+      resetTwoFactor: 'Reset 2FA',
+      resetTwoFactorConfirm: 'Turn off two-factor for {{name}}?',
+      resetTwoFactorHint: 'Only after verifying the owner (lost phone and recovery codes).',
+      twoFactorReset: 'Two-factor turned off for {{name}}',
       changeRoleTitle: 'Change role: {{name}}',
       staffRole: 'Staff role',
       staffRolePlaceholder: 'Select a role',
@@ -1267,7 +1410,7 @@ export const en: Translation = {
         review: { delete: 'Removed review' },
         upload: { image: 'Uploaded image' },
         report: { export: 'Exported report to Excel' },
-        user: { role: 'Changed user role' },
+        user: { role: 'Changed user role', reset2fa: 'Turned off user two-factor' },
         staffRole: { create: 'Added staff role', update: 'Edited staff role', delete: 'Deleted staff role' },
         banner: {
           create: 'Added banner',
@@ -1276,6 +1419,7 @@ export const en: Translation = {
           delete: 'Deleted banner',
         },
         bundle: { create: 'Added bundle deal', update: 'Edited bundle deal', delete: 'Deleted bundle deal' },
+        cartReminder: { settings: 'Edited cart reminder settings', run: 'Ran cart reminders now' },
       },
       meta: {
         created: 'Created',
@@ -1318,6 +1462,7 @@ export const en: Translation = {
       REDEEM: 'Redeemed on order',
       REFUND: 'Refunded (cancelled order)',
       CLAWBACK: 'Clawed back (refunded items)',
+      REFERRAL: 'Referral reward',
     },
   },
 
@@ -1481,6 +1626,12 @@ export const en: Translation = {
         'This browser does not support push notifications. On iPhone / iPad: add the store to your Home Screen and open it from there.',
       denied: 'Notifications are blocked for this site. Allow them again in your browser site settings.',
     },
+    cartReminder: {
+      title: 'Remind me about my cart',
+      description: "If you leave items in your cart, we'll remind you (sometimes with a voucher).",
+      enabled: 'Cart reminders turned on',
+      disabled: 'Cart reminders turned off',
+    },
     stock: {
       notifyMe: 'Notify me when available',
       waiting: "We'll notify you when this item is back in stock",
@@ -1584,6 +1735,15 @@ export const en: Translation = {
         },
       ],
     },
+  },
+
+  seo: {
+    productFallback: 'Buy genuine {{name}} for {{price}} at DAT. Fast delivery, free 30-day returns.',
+    searchTitle: 'Search results for "{{q}}"',
+    productsDescription:
+      'Shop genuine products at great prices on DAT: fashion, phones, laptops, home, beauty and sports.',
+    categoryDescription: 'Genuine {{name}} at great prices on DAT. Free shipping from 500K, free 30-day returns.',
+    vouchersDescription: 'Save DAT coupons to your wallet and use them at checkout.',
   },
 
   notFound: {

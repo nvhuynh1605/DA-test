@@ -5,6 +5,7 @@ import { Badge, Button, Drawer, Empty, Input, Pagination, Select, Skeleton, Tag 
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { ProductFilterPanel } from '../components/product/ProductFilterPanel';
+import { Seo } from '../components/seo/Seo';
 import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
 import { ProductCard } from '../components/ui/ProductCard';
@@ -21,6 +22,7 @@ import {
 } from '../lib/product-filters';
 import { queryKeys } from '../lib/query';
 import { catalogService } from '../services/catalog';
+import { ROUTES, productsByCategory } from '../routes';
 import type { ProductSort } from '../types';
 
 const PAGE_SIZE = 12;
@@ -95,8 +97,27 @@ export function ProductsPage() {
 
   const panel = <ProductFilterPanel filters={filters} facets={facets} onChange={applyFilters} />;
 
+  // Chỉ lập chỉ mục trang "tất cả" và trang 1 danh mục; tìm kiếm / lọc / sắp xếp => noindex (trùng nội dung)
+  const narrowed =
+    Boolean(filters.q) ||
+    filters.categories.length > 1 ||
+    activeCount > filters.categories.length ||
+    params.has('sort');
+  const seoTitle = filters.q
+    ? t('seo.searchTitle', { q: filters.q })
+    : (singleCategory?.name ?? t('product.allProducts'));
+  const seoDescription = singleCategory
+    ? t('seo.categoryDescription', { name: singleCategory.name })
+    : t('seo.productsDescription');
+
   return (
     <PageContainer title={singleCategory?.name ?? t('product.allProducts')}>
+      <Seo
+        title={seoTitle}
+        description={seoDescription}
+        path={singleCategory ? productsByCategory(singleCategory.slug) : ROUTES.products}
+        noindex={narrowed}
+      />
       <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <Input.Search
           allowClear

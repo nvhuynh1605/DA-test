@@ -27,6 +27,7 @@ export const ROUTES = {
   adminReturns: '/admin/returns',
   adminFlashSales: '/admin/flash-sales',
   adminBundles: '/admin/bundles',
+  adminCartReminders: '/admin/cart-reminders',
   adminQuestions: '/admin/questions',
   adminBanners: '/admin/banners',
   adminInventory: '/admin/inventory',

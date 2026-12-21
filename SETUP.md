@@ -33,6 +33,8 @@ Chạy kèm backend (`../dat-backend`): tạo file `.env` (không commit) với 
 VITE_API_URL=http://localhost:8080/api
 # Tuỳ chọn — đăng nhập bằng Google (xem mục "Đăng nhập Google" bên dưới). Để trống => ẩn nút Google.
 VITE_GOOGLE_CLIENT_ID=
+# Tuỳ chọn — địa chỉ thật của cửa hàng cho canonical / og:url (vd https://dat.vn). Để trống => địa chỉ đang mở.
+VITE_SITE_URL=
 ```
 
 rồi chạy lại `npm run dev`.
@@ -49,7 +51,8 @@ Mỗi lần push lên `main` hoặc mở pull request, GitHub Actions (`.github/
 
 Thư mục `e2e/` chứa các kịch bản chạy trên trình duyệt thật với backend thật: mua hàng (giỏ khách → đăng nhập → thanh toán COD →
 quản trị xác nhận), phân loại & đổi trả/hoàn tiền, ví voucher, hỏi đáp + thông báo, kho hàng, báo cáo (đối chiếu số với API,
-xuất Excel), phân quyền nhân viên + nhật ký thao tác, nhập sản phẩm từ Excel và điều hướng (cuộn tới `#qa`/`#reviews`, đổi ngôn ngữ, 404). Test tự kiểm tra **không có lỗi console** (kể cả
+xuất Excel), phân quyền nhân viên + nhật ký thao tác, nhập sản phẩm từ Excel, SEO, mua lại đơn cũ, nhắc giỏ hàng bỏ quên, thường mua cùng, xác thực 2 lớp, giới thiệu bạn bè, PWA
+(manifest, báo mất mạng, nút cài) và điều hướng (cuộn tới `#qa`/`#reviews`, đổi ngôn ngữ, 404). Test tự kiểm tra **không có lỗi console** (kể cả
 request trả 4xx/5xx), nên một request lỗi “vô hại” cũng làm test đỏ. Test cố ý gây lỗi (vd: tải file hỏng) khai báo trước bằng fixture `allowedConsoleErrors`.
 
 ```bash
@@ -82,21 +85,22 @@ backend ở mục Artifacts.
 | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | `/`                                                                 | Trang chủ                                                                                                                                                                               |                     |
 | `/products`                                                         | Danh sách + bộ lọc nâng cao (nhiều danh mục, khoảng giá, đánh giá, còn hàng, giảm giá, hàng mới, phân loại; số sản phẩm từng lựa chọn), tìm kiếm, sắp xếp, phân trang — tất cả trên URL |                     |
-| `/products/:slug`                                                   | Chi tiết, yêu thích, sản phẩm liên quan, đã xem gần đây, đánh giá kèm ảnh                                                                                                               |                     |
-| `/cart`                                                             | Giỏ hàng                                                                                                                                                                                |                     |
+| `/products/:slug`                                                   | Chi tiết, yêu thích, sản phẩm liên quan, đã xem gần đây, đánh giá kèm ảnh, thường mua cùng                                                                                              |                     |
+| `/cart`                                                             | Giỏ hàng + gợi ý thường mua cùng                                                                                                                                                        |                     |
 | `/vouchers`, `/vouchers?tab=wallet`                                 | Mã giảm giá đang có (lưu vào ví), ví voucher của tôi                                                                                                                                    | Ví: đăng nhập       |
 | `/checkout`                                                         | Thanh toán (địa chỉ, COD/chuyển khoản, mã giảm giá, dùng điểm thưởng)                                                                                                                   | Backend + đăng nhập |
-| `/orders`, `/orders/:code`                                          | Đơn hàng của tôi, chi tiết, huỷ đơn                                                                                                                                                     | Backend + đăng nhập |
-| `/account`                                                          | Hồ sơ, mật khẩu, hạng thành viên, điểm thưởng, sổ địa chỉ, Google                                                                                                                       | Backend + đăng nhập |
+| `/orders`, `/orders/:code`                                          | Đơn hàng của tôi, chi tiết, huỷ đơn, mua lại (đơn đã giao / đã huỷ)                                                                                                                     | Backend + đăng nhập |
+| `/account`                                                          | Hồ sơ, mật khẩu, hạng thành viên, điểm thưởng, sổ địa chỉ, Google, xác thực 2 lớp, giới thiệu bạn bè                                                                                    | Backend + đăng nhập |
 | `/wishlist`                                                         | Sản phẩm yêu thích                                                                                                                                                                      | Backend + đăng nhập |
-| `/notifications`                                                    | Thông báo (tất cả / chưa đọc, đánh dấu đã đọc), bật thông báo đẩy trên trình duyệt                                                                                                      | Backend + đăng nhập |
+| `/notifications`                                                    | Thông báo (tất cả / chưa đọc, đánh dấu đã đọc), bật thông báo đẩy trên trình duyệt, bật / tắt nhắc giỏ hàng bỏ quên                                                                     | Backend + đăng nhập |
 | `/policies/shipping`, `/policies/returns`                           | Chính sách vận chuyển, đổi trả                                                                                                                                                          |                     |
-| `/login`, `/register`, `/forgot-password`, `/reset-password?token=` | Xác thực                                                                                                                                                                                |                     |
+| `/login`, `/register`, `/forgot-password`, `/reset-password?token=` | Xác thực (`/register?ref=MÃ`: đăng ký qua link giới thiệu; tài khoản bật 2FA => thêm bước nhập mã)                                                                                      |                     |
 | `/admin`                                                            | Tổng quan (nhân viên không có quyền Báo cáo => tự chuyển tới trang đầu tiên được vào)                                                                                                   | REPORTS             |
 | `/admin/orders`                                                     | Quản lý đơn, đổi trạng thái, xuất Excel, in hoá đơn                                                                                                                                     | ORDERS              |
 | `/admin/orders/:code/print`                                         | Hoá đơn để in (mở tab mới, tự bật hộp thoại in)                                                                                                                                         | ORDERS              |
 | `/admin/products`, `/admin/categories`                              | Quản lý sản phẩm (tải nhiều ảnh, nhập / xuất Excel có xem trước), danh mục                                                                                                              | PRODUCTS            |
 | `/admin/coupons`                                                    | Mã giảm giá                                                                                                                                                                             | PROMOTIONS          |
+| `/admin/cart-reminders`                                             | Nhắc giỏ hàng bỏ quên: bật / tắt, sau bao lâu, mã giảm giá kèm theo, số giỏ được cứu                                                                                                    | PROMOTIONS          |
 | `/admin/payments`                                                   | Giao dịch chuyển khoản nhận qua SePay                                                                                                                                                   | PAYMENTS            |
 | `/admin/returns`                                                    | Duyệt yêu cầu đổi trả / hoàn tiền                                                                                                                                                       | RETURNS             |
 | `/admin/bundles`                                                    | Ưu đãi mua kèm giảm giá: chọn 2–4 sản phẩm, giảm % hoặc số tiền mỗi bộ, lịch áp dụng, bật / tắt                                                                                         | PROMOTIONS          |
@@ -105,7 +109,7 @@ backend ở mục Artifacts.
 | `/admin/banners`                                                    | Banner trang chủ: ảnh desktop / mobile, chữ đè, link, lịch hiện, sắp xếp, lượt bấm; xem trước khi lưu                                                                                   | CONTENT             |
 | `/admin/inventory`                                                  | Kho hàng: tồn kho + kiểm kê, phiếu nhập kho, lịch sử biến động kho                                                                                                                      | INVENTORY           |
 | `/admin/reports`                                                    | Báo cáo: lãi gộp, sản phẩm & danh mục, khách hàng & kênh bán, tồn kho                                                                                                                   | REPORTS             |
-| `/admin/users`                                                      | Người dùng, đổi quyền (khách hàng / nhân viên + vai trò / quản trị)                                                                                                                     | Chỉ ADMIN           |
+| `/admin/users`                                                      | Người dùng, đổi quyền (khách hàng / nhân viên + vai trò / quản trị), tắt xác thực 2 lớp giúp người mất điện thoại                                                                       | Chỉ ADMIN           |
 | `/admin/staff-roles`                                                | Vai trò nhân viên: tạo / sửa tập quyền                                                                                                                                                  | Chỉ ADMIN           |
 | `/admin/audit-logs`                                                 | Nhật ký thao tác quản trị: lọc theo người, thao tác, ngày, đối tượng                                                                                                                    | Chỉ ADMIN           |
 
@@ -134,8 +138,9 @@ src/
 ├── components/
 │   ├── layout/           # Header, Footer, LanguageSwitcher, SearchBox (gợi ý sản phẩm khi gõ), NotificationBell
 │   ├── home/             # Các section trang chủ
-│   ├── auth/             # Thành phần trang auth, nút Google + guards.tsx (RequireAuth, RequireApi, RequireAdmin)
-│   ├── account/          # Sổ địa chỉ
+│   ├── auth/             # Thành phần trang auth, nút Google, bước nhập mã 2FA + guards.tsx (RequireAuth, RequireApi, RequireAdmin)
+│   ├── account/          # Sổ địa chỉ, cài đặt xác thực 2 lớp, thẻ giới thiệu bạn bè
+│   ├── pwa/              # Thanh báo mất mạng, nút cài ứng dụng
 │   ├── admin/            # Biểu đồ doanh thu, ô quản lý ảnh sản phẩm
 │   ├── product/          # Gallery ảnh, nút yêu thích, hàng sản phẩm, đồng hồ / thanh suất flash sale, nút báo khi có hàng
 │   ├── notifications/    # Danh sách thông báo (dùng chung chuông và trang Thông báo), bật / tắt thông báo đẩy
@@ -145,10 +150,11 @@ src/
 │   ├── order/            # OrderStatusTag, OrderDetailView (dùng chung khách/admin)
 │   └── ui/               # Logo, Carousel, ProductCard, ProductImage, FormField, LoadError...
 ├── contexts/             # AuthProvider, CartProvider + hook useAuth/useCart
-├── hooks/                # useAddToCart, useWishlist, useAddresses, useCountdown, useNotifications
+├── hooks/                # useAddToCart, useWishlist, useAddresses, useCountdown, useNotifications, usePwa
 ├── services/             # Gọi API: auth, catalog, cart, orders, account, admin, reviews, wishlist, flashSales, notifications
 ├── schemas/auth.ts       # Quy tắc validate form (zod)
-├── lib/                  # api client, react-query, lưu phiên, format, lỗi form, google.ts, recently-viewed.ts
+├── lib/                  # api client, react-query, lưu phiên, format, lỗi form, google.ts, recently-viewed.ts, seo.ts,
+│                         # referral.ts (mã mời từ link), pwa.ts (service worker, sự kiện cài đặt)
 ├── i18n/locales/         # vi.ts (gốc), en.ts — toàn bộ nội dung chữ
 ├── data/mock.ts          # Sản phẩm/danh mục giả, dùng khi chưa có backend
 └── types/                # Kiểu dữ liệu dùng chung (contract với backend)
@@ -240,7 +246,54 @@ Nút Google do chính Google vẽ (`src/components/auth/GoogleSignInButton.tsx`)
 - **Nội dung chữ**: `src/i18n/locales/vi.ts` và `en.ts` (TypeScript báo lỗi nếu en thiếu key).
 - **Màu thương hiệu**: `--color-brand-*` trong `src/index.css` và `BRAND_COLOR` trong `src/theme.ts`.
 - **Sản phẩm/danh mục**: quản lý ở trang `/admin/products`, `/admin/categories`. Có ảnh thật thì điền "URL ảnh".
-- **SEO**: `<title>`, `description`, `og:*` trong `index.html`.
+- **SEO**: giá trị mặc định (`<title>`, `description`, `og:*`) trong `index.html`; từng trang tự đặt — xem mục SEO bên dưới.
+
+## SEO
+
+- **Thẻ từng trang**: `<Seo>` (`src/components/seo/Seo.tsx`) đặt title (`… | DAT`), description, canonical, `og:*`; rời trang
+  thì trả về giá trị của `index.html`. Mỗi trang chỉ đặt 1 `<Seo>`. Trang chủ, danh sách sản phẩm, chi tiết, chính sách, voucher
+  tự đặt; trang riêng tư (giỏ hàng, thanh toán, đơn hàng, tài khoản, yêu thích, thông báo) đặt ở `MainLayout`, trang đăng nhập /
+  đăng ký ở `AuthLayout`, quản trị ở `AdminLayout` — các trang này và trang 404 gắn `noindex`.
+- **Danh sách sản phẩm**: chỉ trang "tất cả" và trang 1 danh mục được lập chỉ mục (canonical `/products?category=…`); tìm kiếm,
+  lọc thêm, sắp xếp => `noindex` để tránh hàng nghìn URL trùng nội dung.
+- **JSON-LD**: `Product` (giá VND, còn hàng, điểm đánh giá; nhiều phân loại => `AggregateOffer`) + `BreadcrumbList` ở trang chi
+  tiết (`ProductSeo.tsx`), `WebSite` (ô tìm kiếm) + `Organization` ở trang chủ. Kiểm tra bằng Rich Results Test của Google.
+- **robots.txt** sinh khi build / chạy dev (`vite.config.ts`): chặn trang riêng tư và khai báo
+  `Sitemap: ${VITE_API_URL}/seo/sitemap.xml` (sitemap do backend tạo — xem README backend).
+- **Chia sẻ lên Facebook / Zalo**: crawler của các mạng này không chạy JavaScript nên không đọc được thẻ do React đặt. Nút **Chia sẻ**
+  ở trang sản phẩm dùng link `${VITE_API_URL}/share/products/:slug` — trang của backend có sẵn ảnh, tên, giá rồi chuyển ngay sang
+  trang sản phẩm. Điện thoại có bảng chia sẻ thì mở bảng chia sẻ, máy tính thì sao chép link.
+- Khi deploy: đặt `VITE_SITE_URL` (frontend) và `FRONTEND_URL` (backend) cùng là địa chỉ thật của cửa hàng.
+
+## Xác thực 2 lớp
+
+- Bật ở **Tài khoản → Xác thực 2 lớp**: quét mã QR bằng Google Authenticator / Microsoft Authenticator…, nhập mã 6 số đầu tiên,
+  lưu 8 mã khôi phục (chỉ hiện 1 lần). Tắt / tạo lại mã khôi phục cần nhập mã.
+- Đăng nhập (mật khẩu hoặc Google) của tài khoản đã bật => backend trả `twoFactor.challengeToken` thay vì token; `AuthLayout` hiện
+  `TwoFactorStep` để nhập mã 6 số hoặc mã khôi phục (hạn 5 phút).
+- Trang quản trị nhắc nhân viên chưa bật 2FA; quản trị viên tắt giúp người mất điện thoại ở `/admin/users`.
+
+## Giới thiệu bạn bè
+
+- Thẻ **Giới thiệu bạn bè** ở trang Tài khoản: mã của tôi, link `${VITE_SITE_URL}/register?ref=MÃ` (sao chép / chia sẻ), số bạn đã
+  đăng ký / đã mua, điểm đã nhận, danh sách bạn (tên đã che). Backend tắt chương trình => thẻ tự ẩn.
+- Mở link giới thiệu: mã được nhớ trong `localStorage` (`dat.referralCode`) tới khi đăng ký xong, kể cả khi khách xem trang khác
+  trước; trang đăng ký hiện tên người mời + số điểm thưởng. Mã sai thì đăng ký như thường.
+- Điểm thưởng, giới hạn mỗi tháng cấu hình ở backend (`REFERRAL_*` — xem README backend).
+
+## PWA (cài lên màn hình chính)
+
+- `public/manifest.webmanifest` + icon trong `public/icons/` (192, 512, maskable, apple-touch-icon) => Chrome / Edge cho cài cửa
+  hàng thành ứng dụng; nút **Cài ứng dụng DAT** ở chân trang chỉ hiện khi trình duyệt cho phép cài. iOS: Safari → Chia sẻ → Thêm
+  vào MH chính.
+- `public/sw.js` (dùng chung với thông báo đẩy): bản build tự đăng ký service worker (`src/lib/pwa.ts`). Khi cài, service worker
+  lưu sẵn khung ứng dụng + toàn bộ JS/CSS (trừ trang quản trị) — danh sách do plugin `dat-sw-precache` trong `vite.config.ts`
+  điền vào `dist/sw.js`. Mở trang: ưu tiên mạng, mất mạng thì dùng bản đã lưu; chưa có bản nào thì hiện `public/offline.html`.
+- API không bao giờ được cache. Mất mạng => thanh **Bạn đang offline** ở đáy màn hình; có mạng lại thì dữ liệu tự tải lại.
+- `npm run dev` không đăng ký service worker (tránh cache lẫn với HMR) — thử PWA bằng `npm run build && npm run preview`.
+  Service worker và cài đặt chỉ chạy trên `https://` hoặc `localhost`.
+- Deploy: `sw.js` và `index.html` nên trả `Cache-Control: no-cache` để người dùng nhận bản mới ngay; file trong `assets/` có hash nên
+  cache lâu dài được.
 
 ## Lưu ý khi viết CSS
 

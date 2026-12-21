@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0ea5e9" />
 
+    <!-- PWA: cài lên màn hình chính (Android / máy tính qua manifest, iOS qua các thẻ apple-*) -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="DAT" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
     <title>DAT – Mua sắm thông minh, giá tốt mỗi ngày</title>
     <meta
       name="description"
@@ -20,9 +28,9 @@
       property="og:description"
       content="Hàng chính hãng giá tốt. Giao nhanh 2 giờ, freeship đơn từ 500K, đổi trả 30 ngày."
     />
-    <!-- TODO khi có domain: -->
-    <!-- <meta property="og:image" content="https://your-domain.com/og-image.png" /> -->
-    <!-- <meta property="og:url" content="https://your-domain.com" /> -->
+    <meta property="og:locale" content="vi_VN" />
+    <meta name="twitter:card" content="summary" />
+    <!-- Từng trang tự đặt title, description, canonical, og:* (src/components/seo/Seo.tsx) -->
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

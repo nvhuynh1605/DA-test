@@ -1,5 +1,5 @@
 import { apiRequest, apiSend, toQueryString } from '../lib/api';
-import type { Order, OrderSummary, Page, PlaceOrderPayload, Quote } from '../types';
+import type { Order, OrderSummary, Page, PlaceOrderPayload, Quote, ReorderResult } from '../types';
 
 export const orderService = {
   /** Xem trước tổng tiền (phí ship, mã giảm giá, điểm thưởng) */
@@ -19,4 +19,7 @@ export const orderService = {
 
   cancel: (code: string, reason?: string) =>
     apiSend<Order>('POST', `/orders/${encodeURIComponent(code)}/cancel`, { reason: reason || null }),
+
+  /** Mua lại: thêm các sản phẩm của đơn vào giỏ hàng */
+  reorder: (code: string) => apiSend<ReorderResult>('POST', `/orders/${encodeURIComponent(code)}/reorder`),
 };

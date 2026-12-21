@@ -50,6 +50,7 @@ export const queryKeys = {
   wishlist: (userId: string) => ['wishlist', 'list', userId] as const,
   wishlistIds: (userId: string) => ['wishlist', 'ids', userId] as const,
   related: (slug: string) => ['products', 'related', slug] as const,
+  boughtTogether: (ids: string[]) => ['products', 'bought-together', ...ids] as const,
   productsBySlugs: (slugs: string[]) => ['products', 'by-slugs', slugs] as const,
   /** Thông báo của người dùng đang đăng nhập */
   notifications: (userId: string) => ['notifications', userId] as const,

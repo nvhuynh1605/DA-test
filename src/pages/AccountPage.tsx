@@ -14,6 +14,8 @@ import { Alert, App, Button, Form, Input, Pagination, Popconfirm, Skeleton, Tool
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { AddressBook } from '../components/account/AddressBook';
+import { ReferralCard } from '../components/account/ReferralCard';
+import { TwoFactorSettings } from '../components/account/TwoFactorSettings';
 import { MemberTierCard } from '../components/account/MemberTierCard';
 import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
 import { FormField } from '../components/ui/FormField';
@@ -41,7 +43,9 @@ export function AccountPage() {
         <ChangePasswordForm />
         <MemberTierCard />
         <LoyaltyPoints />
+        <ReferralCard />
         <Sessions />
+        <TwoFactorSettings />
         {googleLoginEnabled && <GoogleAccount />}
         <AddressBook />
       </div>

@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
   /** OAuth Client ID của Google (cùng giá trị với GOOGLE_CLIENT_ID ở backend). Trống => ẩn nút Google */
   readonly VITE_GOOGLE_CLIENT_ID?: string;
+  /** Địa chỉ thật của cửa hàng cho canonical / og:url (vd https://dat.vn) */
+  readonly VITE_SITE_URL?: string;
 }
 
 interface ImportMeta {

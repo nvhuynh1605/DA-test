@@ -6,6 +6,7 @@ import { OrderTotals } from '../components/order/OrderDetailView';
 import { PageContainer } from '../components/ui/PageContainer';
 import { ProductImage } from '../components/ui/ProductImage';
 import { useAuth } from '../contexts/auth-context';
+import { BoughtTogether } from '../components/product/BoughtTogether';
 import { cartLineKey, useCart } from '../contexts/cart-context';
 import { getErrorMessage } from '../lib/errors';
 import { formatPrice } from '../lib/format';
@@ -117,6 +118,7 @@ export function CartPage() {
           </Link>
         </aside>
       </div>
+      <BoughtTogether productIds={items.map((item) => item.product.id)} title={t('cart.boughtTogether')} />
     </PageContainer>
   );
 }

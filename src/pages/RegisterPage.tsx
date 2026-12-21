@@ -1,16 +1,20 @@
-import { useMemo } from 'react';
-import { LockOutlined, MailOutlined, PhoneOutlined, UserOutlined } from '@ant-design/icons';
+import { useEffect, useMemo } from 'react';
+import { GiftOutlined, LockOutlined, MailOutlined, PhoneOutlined, UserOutlined } from '@ant-design/icons';
+import { useQuery } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { App, Button, Checkbox, Form, Input } from 'antd';
+import { Alert, App, Button, Checkbox, Form, Input } from 'antd';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { AuthHeading } from '../components/auth/AuthHeading';
 import { SocialLogin } from '../components/auth/SocialLogin';
 import { FormField } from '../components/ui/FormField';
 import { useAuth } from '../contexts/auth-context';
+import { API_URL } from '../lib/api';
 import { getErrorMessage } from '../lib/errors';
+import { referralStorage } from '../lib/referral';
 import { ROUTES } from '../routes';
+import { authService } from '../services/auth';
 import { createRegisterSchema, type RegisterFormInput, type RegisterFormValues } from '../schemas/auth';
 
 export function RegisterPage() {
@@ -19,6 +23,21 @@ export function RegisterPage() {
   const { register } = useAuth();
   const location = useLocation();
   const schema = useMemo(() => createRegisterSchema(t), [t]);
+
+  // Mở từ link giới thiệu (?ref=MÃ): ghi nhớ mã, hiện tên người mời + điểm thưởng
+  const [params] = useSearchParams();
+  const refParam = params.get('ref');
+  useEffect(() => {
+    if (refParam) referralStorage.set(refParam);
+  }, [refParam]);
+  const referralCode = (refParam ?? referralStorage.get() ?? '').trim().toUpperCase();
+  const invite = useQuery({
+    queryKey: ['referral-invite', referralCode],
+    queryFn: () => authService.referralInvite(referralCode),
+    enabled: Boolean(API_URL && referralCode),
+    retry: false,
+    staleTime: Infinity,
+  });
 
   const {
     control,
@@ -33,7 +52,8 @@ export function RegisterPage() {
   // `values` đã qua zod: trim, chuẩn hoá số điện thoại...
   const onSubmit = handleSubmit(async ({ fullName, email, phone, password }) => {
     try {
-      await register({ fullName, email, phone, password });
+      await register({ fullName, email, phone, password, referralCode: invite.data ? referralCode : null });
+      referralStorage.clear();
       void message.success(t('auth.register.success'));
     } catch (error) {
       void message.error(getErrorMessage(error, t));
@@ -43,6 +63,16 @@ export function RegisterPage() {
   return (
     <>
       <AuthHeading title={t('auth.register.title')} subtitle={t('auth.register.subtitle')} />
+      {invite.data && (
+        <Alert
+          type="success"
+          showIcon
+          icon={<GiftOutlined />}
+          className="mb-6"
+          title={t('referral.invite.title', { name: invite.data.referrerName })}
+          description={t('referral.invite.description', { points: invite.data.refereePoints })}
+        />
+      )}
 
       <form onSubmit={onSubmit} noValidate>
         <Form component={false} layout="vertical" requiredMark={false}>

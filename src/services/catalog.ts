@@ -121,6 +121,12 @@ export const catalogService = {
       .slice(0, limit);
   },
 
+  /** Thường được mua cùng các sản phẩm này (chung ít nhất 2 đơn hàng; mock: không có) */
+  async boughtTogether(ids: string[], limit = 4): Promise<Product[]> {
+    if (ids.length === 0 || !API_URL) return [];
+    return apiRequest<Product[]>(`/products/bought-together${toQueryString({ ids: ids.join(','), limit })}`);
+  },
+
   /** Ưu đãi mua kèm đang áp dụng có sản phẩm này (mock: không có) */
   async bundles(slug: string): Promise<Bundle[]> {
     if (API_URL) return apiRequest<Bundle[]>(`/products/${encodeURIComponent(slug)}/bundles`);

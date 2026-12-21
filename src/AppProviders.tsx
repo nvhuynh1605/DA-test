@@ -6,6 +6,7 @@ import enUS from 'antd/locale/en_US';
 import viVN from 'antd/locale/vi_VN';
 import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { NetworkStatus } from './components/pwa/NetworkStatus';
 import { AuthProvider } from './contexts/AuthProvider';
 import { CartProvider } from './contexts/CartProvider';
 import { queryClient } from './lib/query';
@@ -31,6 +32,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
               <QueryClientProvider client={queryClient}>
                 <AuthProvider>
                   <CartProvider>{children}</CartProvider>
+                  <NetworkStatus />
                 </AuthProvider>
               </QueryClientProvider>
             </MotionConfig>

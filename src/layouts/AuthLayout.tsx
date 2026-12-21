@@ -1,7 +1,9 @@
 import { CheckCircleFilled } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
+import { TwoFactorStep } from '../components/auth/TwoFactorStep';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
+import { Seo } from '../components/seo/Seo';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../contexts/auth-context';
 import { ROUTES } from '../routes';
@@ -12,7 +14,7 @@ import { ROUTES } from '../routes';
  */
 export function AuthLayout() {
   const { t } = useTranslation();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, twoFactorChallenge } = useAuth();
   const location = useLocation();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
 
@@ -20,9 +22,16 @@ export function AuthLayout() {
   if (isAuthenticated && location.pathname !== ROUTES.resetPassword) return <Navigate to={from} replace />;
 
   const perks = t('auth.aside.perks', { returnObjects: true }) as string[];
+  const titleKey = {
+    [ROUTES.login]: 'auth.login.title',
+    [ROUTES.register]: 'auth.register.title',
+    [ROUTES.forgotPassword]: 'auth.forgot.title',
+    [ROUTES.resetPassword]: 'auth.reset.title',
+  }[location.pathname] as 'auth.login.title' | undefined;
 
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
+      <Seo title={titleKey ? t(titleKey) : undefined} noindex />
       {/* Cột trái: thương hiệu (ẩn trên mobile) */}
       <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand-400 via-brand-500 to-brand-700 p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <div aria-hidden className="pointer-events-none absolute inset-0">
@@ -60,7 +69,8 @@ export function AuthLayout() {
         </div>
         <div className="flex flex-1 items-center justify-center px-4 pb-12 sm:px-6">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-sm sm:p-8 lg:shadow-none">
-            <Outlet />
+            {/* Mật khẩu / Google đúng, tài khoản bật xác thực 2 lớp => nhập mã */}
+            {twoFactorChallenge ? <TwoFactorStep /> : <Outlet />}
           </div>
         </div>
       </div>

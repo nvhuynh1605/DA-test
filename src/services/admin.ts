@@ -4,6 +4,10 @@ import type {
   AdminBanner,
   AdminBundle,
   BundlePayload,
+  CartReminderRow,
+  CartReminderSettings,
+  CartReminderSettingsPayload,
+  CartReminderStats,
   BannerPayload,
   BannerPlacement,
   ProductImportResult,
@@ -91,6 +95,8 @@ export const adminService = {
   users: (params: { q?: string; role?: Role; page?: number; size?: number }) =>
     apiRequest<Page<AdminUser>>(`/admin/users${toQueryString(params)}`),
   /** staffRoleId: bắt buộc khi role = STAFF */
+  /** Tắt xác thực 2 lớp của người dùng mất điện thoại */
+  resetTwoFactor: (id: string) => apiSend<void>('POST', `/admin/users/${id}/2fa/reset`),
   changeRole: (id: string, role: Role, staffRoleId?: string | null) =>
     apiSend<AdminUser>('PATCH', `/admin/users/${id}/role`, {
       role,
@@ -103,6 +109,14 @@ export const adminService = {
   updateCoupon: (id: string, payload: AdminCouponPayload) =>
     apiSend<AdminCoupon>('PUT', `/admin/coupons/${id}`, payload),
   deleteCoupon: (id: string) => apiSend<void>('DELETE', `/admin/coupons/${id}`),
+
+  cartReminderSettings: () => apiRequest<CartReminderSettings>('/admin/cart-reminders/settings'),
+  updateCartReminderSettings: (payload: CartReminderSettingsPayload) =>
+    apiSend<CartReminderSettings>('PUT', '/admin/cart-reminders/settings', payload),
+  cartReminderStats: (days: number) => apiRequest<CartReminderStats>(`/admin/cart-reminders/stats?days=${days}`),
+  cartReminders: (params: { page?: number; size?: number }) =>
+    apiRequest<Page<CartReminderRow>>(`/admin/cart-reminders${toQueryString(params)}`),
+  runCartReminders: () => apiSend<{ sent: number }>('POST', '/admin/cart-reminders/run'),
 
   flashSales: (params: { status?: FlashSaleStatus; page?: number; size?: number }) =>
     apiRequest<Page<AdminFlashSaleSummary>>(`/admin/flash-sales${toQueryString(params)}`),

@@ -8,7 +8,11 @@ import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
 import { ProductQa } from '../components/qa/ProductQa';
 import { ProductReviews } from '../components/review/ProductReviews';
+import { BoughtTogether } from '../components/product/BoughtTogether';
 import { BundleDeals } from '../components/product/BundleDeals';
+import { ShareButton } from '../components/product/ShareButton';
+import { ProductSeo } from '../components/seo/ProductSeo';
+import { Seo } from '../components/seo/Seo';
 import { FlashCountdown } from '../components/product/FlashCountdown';
 import { FlashSaleProgress } from '../components/product/FlashSaleProgress';
 import { ProductGallery } from '../components/product/ProductGallery';
@@ -83,6 +87,7 @@ export function ProductDetailPage() {
   if (notFound) {
     return (
       <PageContainer>
+        <Seo title={t('product.notFound')} noindex />
         <Result
           status="404"
           title={t('product.notFound')}
@@ -136,6 +141,7 @@ export function ProductDetailPage() {
 
   return (
     <PageContainer>
+      <ProductSeo product={product} />
       <Breadcrumb
         className="mb-6"
         items={[
@@ -281,6 +287,7 @@ export function ProductDetailPage() {
               </>
             )}
             <WishlistButton product={toSummary(product)} variant="detail" />
+            <ShareButton slug={product.slug} name={product.name} />
           </div>
 
           <ul className="mb-8 space-y-2 text-slate-600">
@@ -304,6 +311,7 @@ export function ProductDetailPage() {
       {API_URL && <ProductReviews slug={product.slug} />}
       {API_URL && <ProductQa slug={product.slug} />}
 
+      <BoughtTogether productIds={[product.id]} />
       <RelatedProducts slug={product.slug} />
       <RecentlyViewed slugs={recentSlugs} />
     </PageContainer>

@@ -13,6 +13,7 @@ import {
   RollbackOutlined,
   SafetyCertificateOutlined,
   ShopOutlined,
+  ShoppingCartOutlined,
   ShoppingOutlined,
   TagsOutlined,
   TeamOutlined,
@@ -20,10 +21,11 @@ import {
   QuestionCircleOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar, Badge, Button, Drawer, Menu, Result, Tag, type MenuProps } from 'antd';
+import { Alert, Avatar, Badge, Button, Drawer, Menu, Result, Tag, type MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher';
+import { Seo } from '../components/seo/Seo';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../contexts/auth-context';
 import { adminSectionOf, firstAdminSection, hasAdminAccess, type AdminAccess } from '../lib/admin-access';
@@ -33,6 +35,8 @@ import { inventoryService } from '../services/inventory';
 import { questionService } from '../services/questions';
 
 /** Khung trang quản trị: menu trái (desktop) / ngăn kéo (mobile) + nội dung */
+const TWO_FACTOR_HINT_KEY = 'dat:admin-2fa-hint-hidden';
+
 export function AdminLayout() {
   const { t } = useTranslation();
   const { user, can } = useAuth();
@@ -84,6 +88,7 @@ export function AdminLayout() {
     { key: ROUTES.adminCoupons, icon: <GiftOutlined />, label: t('admin.menu.coupons') },
     { key: ROUTES.adminFlashSales, icon: <ThunderboltOutlined />, label: t('admin.menu.flashSales') },
     { key: ROUTES.adminBundles, icon: <AppstoreAddOutlined />, label: t('admin.menu.bundles') },
+    { key: ROUTES.adminCartReminders, icon: <ShoppingCartOutlined />, label: t('admin.menu.cartReminders') },
     {
       key: ROUTES.adminReturns,
       icon: <RollbackOutlined />,
@@ -143,55 +148,91 @@ export function AdminLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-100 bg-white lg:flex">
-        <Link to={ROUTES.admin} className="flex h-16 items-center gap-2 px-6">
-          <Logo />
-          <span className="rounded bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
-            {t('admin.title')}
-          </span>
-        </Link>
-        <div className="flex-1 overflow-y-auto px-2">{menu}</div>
-        <Link
-          to={ROUTES.home}
-          className="flex items-center gap-2 border-t border-slate-100 px-6 py-4 text-slate-600 hover:text-brand-600"
-        >
-          <ShopOutlined /> {t('admin.backToShop')}
-        </Link>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-slate-100 bg-white/90 px-4 backdrop-blur sm:px-6">
-          <div className="flex items-center gap-2 lg:hidden">
-            <Button
-              type="text"
-              icon={<MenuOutlined />}
-              onClick={() => setMenuOpen(true)}
-              aria-label={t('common.openMenu')}
-            />
+    <>
+      <Seo title={t('common.nav.admin')} noindex />
+      <div className="flex min-h-screen bg-slate-50">
+        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-slate-100 bg-white lg:flex">
+          <Link to={ROUTES.admin} className="flex h-16 items-center gap-2 px-6">
             <Logo />
-          </div>
-          <div className="hidden lg:block" />
-          <div className="flex items-center gap-3">
-            <LanguageSwitcher />
-            <Avatar className="bg-brand-500">{user?.fullName.charAt(0).toUpperCase()}</Avatar>
-            <span className="hidden max-w-40 truncate font-medium sm:inline">{user?.fullName}</span>
-            {user?.role === 'STAFF' && user.staffRoleName && (
-              <Tag className="hidden md:inline-block" color="blue">
-                {user.staffRoleName}
-              </Tag>
-            )}
-          </div>
-        </header>
-        <main className="min-w-0 flex-1 p-4 sm:p-6">{content}</main>
-      </div>
+            <span className="rounded bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">
+              {t('admin.title')}
+            </span>
+          </Link>
+          <div className="flex-1 overflow-y-auto px-2">{menu}</div>
+          <Link
+            to={ROUTES.home}
+            className="flex items-center gap-2 border-t border-slate-100 px-6 py-4 text-slate-600 hover:text-brand-600"
+          >
+            <ShopOutlined /> {t('admin.backToShop')}
+          </Link>
+        </aside>
 
-      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} placement="left" size={260} title={t('admin.title')}>
-        {menu}
-        <Link to={ROUTES.home} className="mt-4 flex items-center gap-2 px-6 text-slate-600">
-          <ShopOutlined /> {t('admin.backToShop')}
-        </Link>
-      </Drawer>
-    </div>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-4 border-b border-slate-100 bg-white/90 px-4 backdrop-blur sm:px-6">
+            <div className="flex items-center gap-2 lg:hidden">
+              <Button
+                type="text"
+                icon={<MenuOutlined />}
+                onClick={() => setMenuOpen(true)}
+                aria-label={t('common.openMenu')}
+              />
+              <Logo />
+            </div>
+            <div className="hidden lg:block" />
+            <div className="flex items-center gap-3">
+              <LanguageSwitcher />
+              <Avatar className="bg-brand-500">{user?.fullName.charAt(0).toUpperCase()}</Avatar>
+              <span className="hidden max-w-40 truncate font-medium sm:inline">{user?.fullName}</span>
+              {user?.role === 'STAFF' && user.staffRoleName && (
+                <Tag className="hidden md:inline-block" color="blue">
+                  {user.staffRoleName}
+                </Tag>
+              )}
+            </div>
+          </header>
+          <main className="min-w-0 flex-1 p-4 sm:p-6">
+            <TwoFactorReminder />
+            {content}
+          </main>
+        </div>
+
+        <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} placement="left" size={260} title={t('admin.title')}>
+          {menu}
+          <Link to={ROUTES.home} className="mt-4 flex items-center gap-2 px-6 text-slate-600">
+            <ShopOutlined /> {t('admin.backToShop')}
+          </Link>
+        </Drawer>
+      </div>
+    </>
+  );
+}
+
+/** Tài khoản quản trị / nhân viên chưa bật xác thực 2 lớp => nhắc (ẩn được trong phiên làm việc này) */
+function TwoFactorReminder() {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [hidden, setHidden] = useState(() => sessionStorage.getItem(TWO_FACTOR_HINT_KEY) === '1');
+  if (!user || user.twoFactorEnabled !== false || hidden) return null;
+  return (
+    <Alert
+      type="warning"
+      showIcon
+      closable={{
+        onClose: () => {
+          sessionStorage.setItem(TWO_FACTOR_HINT_KEY, '1');
+          setHidden(true);
+        },
+      }}
+      className="mb-4"
+      title={t('admin.twoFactorHint.title')}
+      description={
+        <>
+          {t('admin.twoFactorHint.description')}{' '}
+          <Link to={ROUTES.account} className="font-medium">
+            {t('admin.twoFactorHint.action')}
+          </Link>
+        </>
+      }
+    />
   );
 }

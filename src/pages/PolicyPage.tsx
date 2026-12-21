@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink, useParams } from 'react-router';
+import { Seo } from '../components/seo/Seo';
 import { PageContainer } from '../components/ui/PageContainer';
 import { cn } from '../lib/cn';
 import { ROUTES } from '../routes';
@@ -25,6 +26,7 @@ export function PolicyPage() {
 
   return (
     <PageContainer title={t(`policies.${topic}.title`)} className="max-w-5xl">
+      <Seo title={t(`policies.${topic}.title`)} description={t(`policies.${topic}.intro`)} path={TOPICS[topic]} />
       <div className="grid gap-8 md:grid-cols-[200px_1fr]">
         <nav aria-label={t('policies.nav')} className="flex gap-2 md:flex-col">
           {(Object.keys(TOPICS) as Topic[]).map((key) => (

@@ -1,4 +1,11 @@
-import { InboxOutlined, QuestionCircleOutlined, RollbackOutlined, ShoppingOutlined } from '@ant-design/icons';
+import {
+  GiftOutlined,
+  InboxOutlined,
+  QuestionCircleOutlined,
+  RollbackOutlined,
+  ShoppingCartOutlined,
+  ShoppingOutlined,
+} from '@ant-design/icons';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/cn';
@@ -10,6 +17,8 @@ const TYPE_STYLE: Record<NotificationType, { icon: ReactNode; className: string 
   RETURN: { icon: <RollbackOutlined />, className: 'bg-amber-50 text-amber-600' },
   STOCK: { icon: <InboxOutlined />, className: 'bg-emerald-50 text-emerald-600' },
   QUESTION: { icon: <QuestionCircleOutlined />, className: 'bg-violet-50 text-violet-600' },
+  CART: { icon: <ShoppingCartOutlined />, className: 'bg-orange-50 text-orange-500' },
+  REFERRAL: { icon: <GiftOutlined />, className: 'bg-pink-50 text-pink-600' },
 };
 
 /** Danh sách thông báo — dùng ở chuông trên header và trang Thông báo */

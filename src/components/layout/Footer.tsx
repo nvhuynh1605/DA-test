@@ -9,6 +9,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ROUTES, SECTIONS } from '../../routes';
+import { InstallAppButton } from '../pwa/InstallAppButton';
 import { Logo } from '../ui/Logo';
 
 const CONTACT = { email: 'hotro@dat.vn', phone: '1900 0000' };
@@ -108,7 +109,8 @@ export function Footer() {
           <p className="text-sm">
             © {new Date().getFullYear()} {t('common.brand')}. {t('footer.rights')}
           </p>
-          <div className="flex gap-4 text-xl">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xl">
+            <InstallAppButton className="text-sm" />
             {socials.map((social) => (
               <a
                 key={social.label}

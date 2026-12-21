@@ -5,6 +5,8 @@ import type {
   AuthResponse,
   ChangePasswordPayload,
   PointsInfo,
+  ReferralSummary,
+  TwoFactorStatus,
   UpdateProfilePayload,
   User,
 } from '../types';
@@ -23,6 +25,20 @@ export const accountService = {
   /** Liên kết / bỏ liên kết tài khoản Google (trả về thông tin người dùng mới) */
   linkGoogle: (credential: string) => apiSend<User>('POST', '/account/google', { credential }),
   unlinkGoogle: () => apiSend<User>('DELETE', '/account/google'),
+
+  /** Giới thiệu bạn bè: mã của tôi, điểm thưởng, bạn đã mời */
+  referral: () => apiRequest<ReferralSummary>('/account/referral'),
+
+  /** Xác thực 2 lớp (TOTP) */
+  twoFactor: () => apiRequest<TwoFactorStatus>('/account/2fa'),
+  setupTwoFactor: () => apiSend<{ secret: string; otpauthUri: string }>('POST', '/account/2fa/setup'),
+  enableTwoFactor: (code: string) => apiSend<{ recoveryCodes: string[] }>('POST', '/account/2fa/enable', { code }),
+  disableTwoFactor: (code: string) => apiSend<TwoFactorStatus>('POST', '/account/2fa/disable', { code }),
+  regenerateRecoveryCodes: (code: string) =>
+    apiSend<{ recoveryCodes: string[] }>('POST', '/account/2fa/recovery-codes', { code }),
+
+  /** Tuỳ chọn thông báo: nhắc khi để quên giỏ hàng */
+  updatePreferences: (payload: { cartReminders: boolean }) => apiSend<User>('PUT', '/account/preferences', payload),
 
   /** Sổ địa chỉ — địa chỉ mặc định đứng đầu */
   addresses: () => apiRequest<Address[]>('/account/addresses'),

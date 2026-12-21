@@ -3,6 +3,7 @@ import { Button, Empty, Pagination, Segmented, Skeleton } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NotificationList } from '../components/notifications/NotificationList';
+import { CartReminderSetting } from '../components/notifications/CartReminderSetting';
 import { PushSettings } from '../components/notifications/PushSettings';
 import { LoadError } from '../components/ui/LoadError';
 import { PageContainer } from '../components/ui/PageContainer';
@@ -36,6 +37,7 @@ export function NotificationsPage() {
       }
     >
       <PushSettings />
+      <CartReminderSetting />
       <Segmented<'all' | 'unread'>
         className="mb-4"
         value={filter}

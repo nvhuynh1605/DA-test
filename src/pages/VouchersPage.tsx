@@ -1,6 +1,7 @@
 import { CheckOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Empty, Segmented, Skeleton } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { Seo } from '../components/seo/Seo';
 import type { ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { PageContainer } from '../components/ui/PageContainer';
@@ -26,6 +27,7 @@ export function VouchersPage() {
 
   return (
     <PageContainer title={t('vouchers.title')}>
+      <Seo title={t('vouchers.title')} description={t('seo.vouchersDescription')} path={ROUTES.vouchers} />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Segmented<Tab>
           value={tab}
